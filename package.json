@@ -1,12 +1,13 @@
 {
   "name": "pims-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start:dev": "nodemon src/server.js",
     "lint": "eslint ./",
-    "migrate": "node-pg-migrate"
+    "migrate": "node-pg-migrate",
+    "start": "node src/server.js"
   },
   "keywords": [],
   "author": "",
