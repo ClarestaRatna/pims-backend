@@ -10,32 +10,35 @@ class AuthenticationsHandler {
       this.deleteAuthenticationHandler.bind(this);
   }
   async postAuthenticationHandler(request, h) {
-    await this._validator.validatePostAuthenticationPayload(request.payload);
-    const { username, password } = request.payload;
-    const { user_id, role_id } = await this._usersService.verifyUserCredential(
-      username,
-      password,
-    );
-    const accessToken = await this._tokenManager.generateAccessToken({
-      user_id,
-      role_id,
-    });
-    const refreshToken = await this._tokenManager.generateRefreshToken({
-      user_id,
-      role_id,
-    });
-    await this._authenticationsService.addRefreshToken(user_id, refreshToken);
-    const response = h.response({
-      status: "success",
-      message: "Authentication berhasil ditambahkan",
-      data: {
-        access_token: accessToken,
-        refresh_token: refreshToken,
+    try {
+      await this._validator.validatePostAuthenticationPayload(request.payload);
+      const { username, password } = request.payload;
+      const { user_id, role_id } =
+        await this._usersService.verifyUserCredential(username, password);
+      const accessToken = await this._tokenManager.generateAccessToken({
+        user_id,
         role_id,
-      },
-    });
-    response.code(201);
-    return response;
+      });
+      const refreshToken = await this._tokenManager.generateRefreshToken({
+        user_id,
+        role_id,
+      });
+      await this._authenticationsService.addRefreshToken(user_id, refreshToken);
+      const response = h.response({
+        status: "success",
+        message: "Authentication berhasil ditambahkan",
+        data: {
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          role_id,
+        },
+      });
+      response.code(201);
+      return response;
+    } catch (error) {
+      console.error("ERROR postAuthenticationHandler:", error);
+      throw error;
+    }
   }
   async putAuthenticationHandler(request, h) {
     await this._validator.validatePutAuthenticationPayload(request.payload);
