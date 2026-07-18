@@ -13,7 +13,6 @@ class InvoiceVerificationsHandler {
       this.deleteInvoiceVerificationByIdHandler.bind(this);
     this.getGRItemsForIVHandler = this.getGRItemsForIVHandler.bind(this);
   }
-
   async postInvoiceVerificationHandler(request, h) {
     await this._validator.validatePostInvoiceVerificationPayload(
       request.payload,
@@ -32,7 +31,6 @@ class InvoiceVerificationsHandler {
     response.code(201);
     return response;
   }
-
   async getInvoiceVerificationsHandler(request) {
     const { iv_id, posting_date, supplier_id } = request.query;
     const invoiceVerifications =
@@ -48,7 +46,6 @@ class InvoiceVerificationsHandler {
       },
     };
   }
-
   async getInvoiceVerificationByIdHandler(request) {
     const { iv_id } = request.params;
     const invoiceVerification =
@@ -60,7 +57,6 @@ class InvoiceVerificationsHandler {
       },
     };
   }
-
   async deleteInvoiceVerificationByIdHandler(request) {
     const { iv_id } = request.params;
     await this._invoiceVerificationsService.deleteInvoiceVerificationById(
@@ -71,9 +67,9 @@ class InvoiceVerificationsHandler {
       message: "Data berhasil dihapus",
     };
   }
-
   async getGRItemsForIVHandler(request) {
     const { gr_id } = request.params;
+    // ambil daftar item GR terpilih yang belum direferensikan IV, untuk referensi membuat IV mode GR
     const items =
       await this._invoiceVerificationsService.getGRItemsForIV(gr_id);
     return {
@@ -84,4 +80,5 @@ class InvoiceVerificationsHandler {
     };
   }
 }
+
 module.exports = InvoiceVerificationsHandler;

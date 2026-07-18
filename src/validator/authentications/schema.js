@@ -9,6 +9,7 @@ const PutAuthenticationPayloadSchema = Joi.object({
 const DeleteAuthenticationPayloadSchema = Joi.object({
   refresh_token: Joi.string().required(),
 });
+
 module.exports = {
   PostAuthenticationPayloadSchema,
   PutAuthenticationPayloadSchema,

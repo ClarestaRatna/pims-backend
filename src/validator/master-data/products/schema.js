@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostProductPayloadSchema = Joi.object({
   first_description: Joi.string().min(1).max(50).trim().required(),
   height: Joi.number().precision(2).allow(null, ""),
@@ -24,4 +25,5 @@ const PutProductPayloadSchema = Joi.object({
   full_description: Joi.string().trim().required(),
   min_stock: Joi.number().integer().min(0).default(0).required(),
 });
+
 module.exports = { PostProductPayloadSchema, PutProductPayloadSchema };

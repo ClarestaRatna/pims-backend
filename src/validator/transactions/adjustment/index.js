@@ -1,4 +1,5 @@
 const InvariantError = require("../../../exceptions/InvariantError");
+
 const {
   PostAdjustmentPayloadSchema,
   PutAdjustmentPayloadSchema,
@@ -17,4 +18,5 @@ const AdjustmentsValidator = {
     }
   },
 };
+
 module.exports = AdjustmentsValidator;

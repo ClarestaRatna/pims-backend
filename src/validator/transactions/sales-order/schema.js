@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostSalesOrderPayloadSchema = Joi.object({
   cust_id: Joi.string().required(),
   so_date: Joi.date().required(),
@@ -28,6 +29,7 @@ const PutSalesOrderPayloadSchema = Joi.object({
     .min(1)
     .required(),
 });
+
 module.exports = {
   PostSalesOrderPayloadSchema,
   PutSalesOrderPayloadSchema,

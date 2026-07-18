@@ -2,6 +2,7 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class BrandsService {
   constructor() {
     this._pool = new Pool();
@@ -92,4 +93,5 @@ class BrandsService {
     return result.rows[0];
   }
 }
+
 module.exports = BrandsService;

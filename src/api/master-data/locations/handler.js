@@ -72,4 +72,5 @@ class LocationsHandler {
     };
   }
 }
+
 module.exports = LocationsHandler;

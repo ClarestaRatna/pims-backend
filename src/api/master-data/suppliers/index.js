@@ -1,5 +1,6 @@
 const routes = require("./routes");
 const SuppliersHandler = require("./handler");
+
 module.exports = {
   name: "suppliers",
   version: "1.0.0",

@@ -5,7 +5,6 @@ class StockBalanceHandler {
     this.getAvailableBatchesHandler =
       this.getAvailableBatchesHandler.bind(this);
   }
-
   async getStockBalance(request, h) {
     const stockBalance = await this._service.getStockBalance();
     const response = h.response({
@@ -20,6 +19,7 @@ class StockBalanceHandler {
 
   async getAvailableBatchesHandler(request) {
     const { product_id } = request.params;
+    // current_do_id: khusus mode edit, agar qty yang sudah terpakai di DO itu sendiri dianggap balik jadi available (tidak exclude)
     const { current_do_id } = request.query;
     const batches = await this._service.getAvailableBatches(
       product_id,
@@ -33,4 +33,5 @@ class StockBalanceHandler {
     };
   }
 }
+
 module.exports = StockBalanceHandler;

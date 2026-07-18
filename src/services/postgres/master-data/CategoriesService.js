@@ -2,11 +2,12 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class CategoriesService {
   constructor() {
     this._pool = new Pool();
   }
-  // cegah duplikasi nama merek di daftar saat menambah data
+  // cegah duplikasi nama kategori di daftar saat menambah data
   async verifyNewName(category_name) {
     const query = {
       text: "SELECT category_name FROM category WHERE LOWER(category_name) = LOWER($1)",
@@ -19,7 +20,7 @@ class CategoriesService {
       );
     }
   }
-  // cegah duplikasi nama merek di daftar setelah mengubah nama
+  // cegah duplikasi nama kategori di daftar setelah mengubah nama
   async verifyUpdatedNewName(category_id, category_name) {
     const query = {
       text: "SELECT category_name FROM category WHERE LOWER(category_name) = LOWER($1) AND category_id != $2",
@@ -94,4 +95,5 @@ class CategoriesService {
     return result.rows[0];
   }
 }
+
 module.exports = CategoriesService;

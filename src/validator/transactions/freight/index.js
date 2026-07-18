@@ -9,4 +9,5 @@ const FreightsValidator = {
     }
   },
 };
+
 module.exports = FreightsValidator;

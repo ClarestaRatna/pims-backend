@@ -1,9 +1,10 @@
 const { Pool } = require("pg");
+
 class PurchasingReportService {
   constructor() {
     this._pool = new Pool();
   }
-
+  // laporan pembelian dari Invoice Verification
   async getPurchasingReport({
     from,
     to,
@@ -44,7 +45,7 @@ class PurchasingReportService {
     const result = await this._pool.query(query);
     return result.rows;
   }
-
+  // laporan biaya pengiriman berdasarkan dokumen freight tercatat
   async getFreightReport({ from, to, supplier_id }) {
     const query = {
       text: `
@@ -63,4 +64,5 @@ class PurchasingReportService {
     return result.rows;
   }
 }
+
 module.exports = PurchasingReportService;

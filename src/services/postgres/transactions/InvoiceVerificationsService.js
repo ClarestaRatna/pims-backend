@@ -104,7 +104,6 @@ class InvoiceVerificationsService {
           ]);
         }
       }
-
       await client.query("COMMIT");
       return iv_id;
     } catch (error) {
@@ -210,8 +209,8 @@ class InvoiceVerificationsService {
     }
   }
 
-  // item GR yang dipakai sebagai referensi IV (yang belum pernah ditarik IV manapun),
-  // lengkap dengan tipe lokasi (INT/JNJ) dan harga PO (kalau ada)
+  // item GR terpilih belum direferensikan IV,
+  // lengkap dengan tipe lokasi (INT/JNJ) dan harga PO (kalau ada), untuk referensi buat IV mode GR
   async getGRItemsForIV(gr_id) {
     const query = {
       text: `
@@ -241,4 +240,5 @@ class InvoiceVerificationsService {
     return result.rows;
   }
 }
+
 module.exports = InvoiceVerificationsService;

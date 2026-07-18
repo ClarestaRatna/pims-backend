@@ -5,6 +5,7 @@ const {
 } = require("../../../utils/autoGenerateTransactionID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class PurchaseRequisitionsService {
   constructor() {
     this._pool = new Pool();
@@ -86,6 +87,7 @@ class PurchaseRequisitionsService {
     const result = await this._pool.query(query);
     return result.rows;
   }
+
   async getRequisitionById(pr_id) {
     const query = {
       text: `
@@ -178,7 +180,7 @@ class PurchaseRequisitionsService {
     }
   }
 
-  // jika line item tidak ada berstatus pending, header menjadi completed
+  // header PR menjadi completed saat semua line item sudah completed
   async updatePRStatusHeader(pr_id, client) {
     const checkedDetail = {
       text: `SELECT 1 FROM purchase_requisition_detail WHERE pr_id = $1 AND status != 'completed' LIMIT 1`,
@@ -198,7 +200,7 @@ class PurchaseRequisitionsService {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
-      // cek apakah ada barang yang sudah completed
+      // cek apakah ada barang yang sudah completed, sebagian diterima (fulfilled_qty > 0), atau sudah punya received date
       const checked = {
         text: "SELECT 1 FROM purchase_requisition_detail WHERE pr_id = $1 AND (status = 'completed' OR fulfilled_qty > 0 OR received_date IS NOT NULL)",
         values: [pr_id],
@@ -234,4 +236,5 @@ class PurchaseRequisitionsService {
     }
   }
 }
+
 module.exports = PurchaseRequisitionsService;

@@ -1,4 +1,3 @@
-// jamin composite key
 class ConversionsHandler {
   constructor(productsService, conversionsService, validator) {
     this._productsService = productsService;
@@ -57,4 +56,5 @@ class ConversionsHandler {
     };
   }
 }
+
 module.exports = ConversionsHandler;

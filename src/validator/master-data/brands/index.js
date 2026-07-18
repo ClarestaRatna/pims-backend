@@ -1,5 +1,6 @@
 const { PostBrandPayloadSchema, PutBrandPayloadSchema } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
+
 const BrandsValidator = {
   validatePostBrandPayload: (payload) => {
     const validationResult = PostBrandPayloadSchema.validate(payload);
@@ -14,4 +15,5 @@ const BrandsValidator = {
     }
   },
 };
+
 module.exports = BrandsValidator;

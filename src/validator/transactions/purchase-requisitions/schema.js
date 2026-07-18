@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostRequisitionPayloadSchema = Joi.object({
   request_date: Joi.date().required(),
   details: Joi.array()
@@ -31,6 +32,7 @@ const PutRequisitionPayloadSchema = Joi.object({
     )
     .required(),
 });
+
 module.exports = {
   PostRequisitionPayloadSchema,
   PutRequisitionPayloadSchema,

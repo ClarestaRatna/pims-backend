@@ -4,11 +4,12 @@ const InvariantError = require("../../exceptions/InvariantError");
 const NotFoundError = require("../../exceptions/NotFoundError");
 const AuthenticationError = require("../../exceptions/AuthenticationError");
 const AuthorizationError = require("../../exceptions/AuthorizationError");
+
 class UsersService {
   constructor() {
     this._pool = new Pool();
   }
-
+  // cegah duplikasi nama pengguna di daftar saat menambah data
   async verifyNewUsername(username) {
     const query = {
       text: 'SELECT username FROM "user" WHERE username = $1',
@@ -137,4 +138,5 @@ class UsersService {
     }
   }
 }
+
 module.exports = UsersService;

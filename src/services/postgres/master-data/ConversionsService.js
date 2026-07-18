@@ -2,6 +2,7 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class ConversionsService {
   constructor() {
     this._pool = new Pool();
@@ -35,6 +36,7 @@ class ConversionsService {
       throw error;
     }
   }
+
   async getConversion(product_id) {
     // is_used = true jika total kemunculan unit_id di semua transaksi lebih dari 0
     const query = {
@@ -105,4 +107,5 @@ class ConversionsService {
     }
   }
 }
+
 module.exports = ConversionsService;

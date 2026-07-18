@@ -63,4 +63,5 @@ class InfoRecordsHandler {
     };
   }
 }
+
 module.exports = InfoRecordsHandler;

@@ -33,4 +33,5 @@ class StockAdjustmentReportService {
     return result.rows;
   }
 }
+
 module.exports = StockAdjustmentReportService;

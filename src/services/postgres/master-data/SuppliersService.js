@@ -2,11 +2,13 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class SuppliersService {
   constructor(infoRecordsService) {
     this._pool = new Pool();
     this._infoRecordsService = infoRecordsService;
   }
+  // cegah duplikasi nama pemasok di daftar saat menambah data
   async verifyNewName(supplier_name) {
     const query = {
       text: "SELECT supplier_name FROM supplier WHERE LOWER(supplier_name) = LOWER($1)",
@@ -19,6 +21,7 @@ class SuppliersService {
       );
     }
   }
+  // cegah duplikasi nama pemasok di daftar setelah mengubah nama
   async verifyUpdatedNewName(supplier_id, supplier_name) {
     const query = {
       text: "SELECT supplier_name FROM supplier WHERE LOWER(supplier_name) = LOWER($1) AND supplier_id != $2",
@@ -135,8 +138,11 @@ class SuppliersService {
     return result.rows[0];
   }
 
-  // mengatur status supplier
-  // blocking: cek transaksi terkait yang masih berstatus aktif
+  /* supplier tidak bisa dinonaktifkan jika salah satu masih memenuhi:
+  - ada PO yang masih open/partially received
+  - ada GR di PO yang masih open/partially received
+  - ada GR belum direferensikan IV
+   */
   async checkSupplierInActiveTransactions(supplier_id) {
     const query = {
       text: `
@@ -161,7 +167,8 @@ class SuppliersService {
     const result = await this._pool.query(query);
     return result.rows;
   }
-  // update status
+  // update status: blokir saat ada transaksi aktif
+  // jika update berhasil, MIF terkait ikut dinonaktifkan/diaktifkan
   async updateSupplierStatus(supplier_id) {
     const currentStatus = {
       text: "SELECT status FROM supplier WHERE supplier_id = $1",
@@ -195,16 +202,14 @@ class SuppliersService {
       if (!result.rowCount) {
         throw new NotFoundError("Data tidak ditemukan");
       }
-      // cascading: jika supplier dinonaktifkan, maka MIF terkait ikut dinonaktifkan
+      // cascading: status MIF ikut menyesuaikan (nonaktif/aktif) sesuai status supplier
       const newStatus = result.rows[0].status;
-      if (newStatus === false) {
-        await this._infoRecordsService.updateStatusByParent(
-          client,
-          "supplier",
-          supplier_id,
-          newStatus,
-        );
-      }
+      await this._infoRecordsService.updateStatusByParent(
+        client,
+        "supplier",
+        supplier_id,
+        newStatus,
+      );
       await client.query("COMMIT");
       return newStatus;
     } catch (error) {
@@ -256,4 +261,5 @@ class SuppliersService {
     return result.rows[0];
   }
 }
+
 module.exports = SuppliersService;

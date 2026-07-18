@@ -1,5 +1,6 @@
 const InvariantError = require("../../../exceptions/InvariantError");
 const { PostInvoiceVerificationsPayloadSchema } = require("./schema");
+
 const InvoiceVerificationsValidator = {
   validatePostInvoiceVerificationPayload: (payload) => {
     const validationResult =
@@ -9,4 +10,5 @@ const InvoiceVerificationsValidator = {
     }
   },
 };
+
 module.exports = InvoiceVerificationsValidator;

@@ -10,6 +10,7 @@ class SalesOrderService {
   constructor() {
     this._pool = new Pool();
   }
+  // konversi order_qty dari unit yang dipakai user ke base unit, agar perhitungan qty konsisten dalam satuan terkecil
   async _calculateBaseUnitQty(client, product_id, unit_id, order_qty) {
     const result = await client.query(
       "SELECT unit_id FROM product WHERE product_id = $1",
@@ -171,7 +172,7 @@ class SalesOrderService {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
-      // SO yang sudah dibuatkan Invoice tidak boleh diedit
+      // SO yang sudah closed (outstanding_qty = 0) tidak boleh diedit
       const checkedHeader = {
         text: "SELECT status FROM sales_order_header WHERE so_id = $1 FOR UPDATE",
         values: [so_id],
@@ -192,6 +193,13 @@ class SalesOrderService {
       };
       await client.query(queryHeader);
 
+      // ambil produk yang sudah ada pengiriman (terkunci, tidak boleh dihapus/diinsert ulang)
+      const lockedResult = await client.query(
+        "SELECT product_id FROM sales_order_detail WHERE so_id = $1 AND outstanding_qty < base_unit_qty",
+        [so_id],
+      );
+      const lockedIds = lockedResult.rows.map((r) => r.product_id);
+
       // hanya boleh hapus detail yang belum ada pengiriman
       const queryDelete = {
         text: "DELETE FROM sales_order_detail WHERE so_id = $1 AND outstanding_qty = base_unit_qty",
@@ -201,6 +209,9 @@ class SalesOrderService {
 
       const queryDetail = `INSERT INTO sales_order_detail(so_id, product_id, order_qty, unit_id, base_unit_qty, outstanding_qty) VALUES ($1, $2, $3, $4, $5, $6)`;
       for (const item of details) {
+        if (lockedIds.includes(item.product_id)) {
+          continue; // skip product yang sudah terkunci
+        }
         const base_unit_qty = await this._calculateBaseUnitQty(
           client,
           item.product_id,
@@ -225,6 +236,7 @@ class SalesOrderService {
       client.release();
     }
   }
+  // tidak bisa hapus SO yang sudah ada dikirim (outstanding_qty < base_unit_qty)
   async deleteSalesOrderById(so_id) {
     const client = await this._pool.connect();
     try {
@@ -258,4 +270,5 @@ class SalesOrderService {
     }
   }
 }
+
 module.exports = SalesOrderService;

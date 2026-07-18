@@ -14,7 +14,6 @@ class StockAdjustmentsHandler {
       this.deleteStockAdjustmentByIdHandler.bind(this);
     this.getCurrentStockHandler = this.getCurrentStockHandler.bind(this);
   }
-
   async postStockAdjustmentHandler(request, h) {
     try {
       await this._validator.validatePostAdjustmentPayload(request.payload);
@@ -33,7 +32,6 @@ class StockAdjustmentsHandler {
       throw error;
     }
   }
-
   async getStockAdjustmentsHandler(request) {
     const { adj_id, adj_date, location_id } = request.query;
     const stockAdjustments = await this._service.getStockAdjustments(
@@ -48,7 +46,6 @@ class StockAdjustmentsHandler {
       },
     };
   }
-
   async getStockAdjustmentByIdHandler(request) {
     const { adj_id } = request.params;
     const stockAdjustment = await this._service.getStockAdjustmentById(adj_id);
@@ -59,7 +56,6 @@ class StockAdjustmentsHandler {
       },
     };
   }
-
   async putStockAdjustmentByIdHandler(request) {
     await this._validator.validatePutAdjustmentPayload(request.payload);
     const { adj_id } = request.params;
@@ -69,7 +65,6 @@ class StockAdjustmentsHandler {
       message: "Data berhasil diperbarui",
     };
   }
-
   async deleteStockAdjustmentByIdHandler(request) {
     const { adj_id } = request.params;
     await this._service.deleteStockAdjustmentById(adj_id);
@@ -78,7 +73,6 @@ class StockAdjustmentsHandler {
       message: "Data berhasil dihapus",
     };
   }
-
   async getCurrentStockHandler(request) {
     const { product_id, location_id } = request.params;
     const current_stock = await this._service.getCurrentStock(
@@ -93,4 +87,5 @@ class StockAdjustmentsHandler {
     };
   }
 }
+
 module.exports = StockAdjustmentsHandler;

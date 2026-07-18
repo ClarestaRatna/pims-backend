@@ -88,6 +88,7 @@ class PurchaseOrdersHandler {
   }
   async getPRAvailableItemsForPOHandler(request) {
     const { pr_id } = request.params;
+    // ambil daftar item PR terpilih yang belum sepenuhnya dibuatkan PO, untuk referensi membuat PO
     const items =
       await this._purchaseOrdersService.getPRAvailableItemsForPO(pr_id);
     return {

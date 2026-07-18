@@ -18,4 +18,5 @@ const DeliveryOrdersValidator = {
     }
   },
 };
+
 module.exports = DeliveryOrdersValidator;

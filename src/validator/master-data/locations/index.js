@@ -2,7 +2,8 @@ const {
   PostLocationPayloadSchema,
   PutLocationPayloadSchema,
 } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
+
 const LocationsValidator = {
   validatePostLocationPayload: (payload) => {
     const validationResult = PostLocationPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const LocationsValidator = {
     }
   },
 };
+
 module.exports = LocationsValidator;

@@ -2,7 +2,8 @@ const {
   PostInfoRecordPayloadSchema,
   PutInfoRecordPayloadSchema,
 } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
+
 const InfoRecordsValidator = {
   validatePostInfoRecordPayload: (payload) => {
     const validationResult = PostInfoRecordPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const InfoRecordsValidator = {
     }
   },
 };
+
 module.exports = InfoRecordsValidator;

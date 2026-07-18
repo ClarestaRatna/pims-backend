@@ -72,4 +72,5 @@ class ProductsHandler {
     };
   }
 }
+
 module.exports = ProductsHandler;

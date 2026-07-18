@@ -22,4 +22,5 @@ class StockAdjustmentReportHandler {
     return response;
   }
 }
+
 module.exports = StockAdjustmentReportHandler;

@@ -2,11 +2,12 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class LocationsService {
   constructor() {
     this._pool = new Pool();
   }
-
+  // cegah duplikasi nama lokasi di daftar saat menambah data
   async verifyNewName(location_name) {
     const query = {
       text: "SELECT location_name FROM location WHERE LOWER(location_name) = LOWER($1)",
@@ -19,6 +20,7 @@ class LocationsService {
       );
     }
   }
+  // cegah duplikasi nama lokasi di daftar setelah mengubah nama
   async verifyUpdatedNewName(location_id, location_name) {
     const query = {
       text: "SELECT location_name FROM location WHERE LOWER(location_name) = LOWER($1) AND location_id != $2",
@@ -88,12 +90,60 @@ class LocationsService {
     return result.rows[0];
   }
 
-  // lokasi aktif digunakan saat masih ada stok di lokasi (onHandStock > 0) dan masih ada transaksi gantung sebagai tujuan pengiriman (PO) atau asal pengambilan barang (DO) belum selesai
+  /*lokasi tidak bisa dinonaktifkan jika salah satu masih memenuhi:
+  - masih ada stok fisik di lokasi (GR + ST + SA)
+  - ada GR di lokasi yang PO nya belum selesai
+  - ada DO di lokasi yang SO nya belum selesai
+  - ada ST yang masih terkait DO dengan SO belum selesai
+  */
   async checkLocationInActiveTransactions(location_id) {
     const query = {
       text: `
-        SELECT DISTINCT 'Stock' as source FROM stock_summary
-        WHERE location_id = $1 AND on_hand_stock > 0
+        WITH stock_calc AS (
+          SELECT COALESCE(SUM(
+            CASE WHEN src = 'gr_in' THEN qty
+                 WHEN src = 'st_in' THEN qty
+                 WHEN src = 'st_out' THEN -qty
+                 WHEN src = 'sa_in' THEN qty
+                 WHEN src = 'sa_out' THEN -qty
+                 ELSE 0 END
+          ), 0) AS total_stock
+          FROM (
+            SELECT 'gr_in' AS src, grd.qty
+            FROM goods_receipt_detail grd
+            JOIN goods_receipt_header grh ON grd.gr_id = grh.gr_id
+            WHERE grh.location_id = $1
+
+            UNION ALL
+
+            SELECT 'st_in' AS src, std.qty
+            FROM stock_transfer_detail std
+            JOIN stock_transfer_header sth ON std.st_id = sth.st_id
+            WHERE sth.to_loc_id = $1
+
+            UNION ALL
+
+            SELECT 'st_out' AS src, std.qty
+            FROM stock_transfer_detail std
+            JOIN stock_transfer_header sth ON std.st_id = sth.st_id
+            WHERE sth.from_loc_id = $1
+
+            UNION ALL
+
+            SELECT 'sa_in' AS src, sad.qty_change AS qty
+            FROM adjustment_detail sad
+            JOIN adjustment_header sah ON sad.adj_id = sah.adj_id
+            WHERE sah.location_id = $1 AND sad.qty_change > 0
+
+            UNION ALL
+
+            SELECT 'sa_out' AS src, ABS(sad.qty_change) AS qty
+            FROM adjustment_detail sad
+            JOIN adjustment_header sah ON sad.adj_id = sah.adj_id
+            WHERE sah.location_id = $1 AND sad.qty_change < 0
+          ) movements
+        )
+        SELECT 'Stock' as source FROM stock_calc WHERE total_stock > 0
         UNION ALL
         SELECT DISTINCT 'GR' as source FROM goods_receipt_header grh
         JOIN goods_receipt_detail grd ON grh.gr_id = grd.gr_id
@@ -107,7 +157,7 @@ class LocationsService {
         UNION ALL
         SELECT DISTINCT 'ST' as source FROM stock_transfer_header sth
         JOIN stock_transfer_detail std ON sth.st_id = std.st_id
-        JOIN delivery_order_header doh ON  sth.do_id = doh.do_id
+        JOIN delivery_order_header doh ON sth.do_id = doh.do_id
         JOIN delivery_order_detail dod ON doh.do_id = dod.do_id
         JOIN sales_order_header soh ON dod.so_id = soh.so_id
         WHERE (sth.from_loc_id = $1 OR sth.to_loc_id = $1) AND soh.status IN ('pending', 'partially ship');
@@ -117,6 +167,7 @@ class LocationsService {
     const result = await this._pool.query(query);
     return result.rows;
   }
+
   async updateLocationStatus(location_id) {
     const client = await this._pool.connect();
     try {
@@ -140,7 +191,7 @@ class LocationsService {
           );
         }
       }
-      // update status inactive ke active tanpa pengecekan, atau ke inactive saat tidak ada transaksi aktif
+      // update status inactive ke active tanpa pengecekan, tapi dari active ke inactive perlu dicek transaksi aktif
       const query = {
         text: `UPDATE location SET status = NOT status WHERE location_id = $1 RETURNING status`,
         values: [location_id],
@@ -173,4 +224,5 @@ class LocationsService {
     return result.rows[0];
   }
 }
+
 module.exports = LocationsService;

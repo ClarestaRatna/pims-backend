@@ -11,8 +11,7 @@ class DeliveryOrdersService {
     this._pool = new Pool();
     this._stockBalanceService = stockBalanceService;
   }
-
-  // hitung base unit qty
+  // perhitungan konversi qty dari unit yang dipakai user ke base unit, agar perhitungan qty konsisten ke satuan terkecil
   async _calculateBaseUnitQty(client, product_id, unit_id, qty) {
     const productResult = await client.query(
       "SELECT unit_id FROM product WHERE product_id = $1",
@@ -37,7 +36,8 @@ class DeliveryOrdersService {
     return Number(qty) * Number(convResult.rows[0].volume);
   }
 
-  // mengecek ketersediaan batch
+  // memastikan batch terpilih masih ada saat submit DO
+  // qty yang diminta tidak melebihi sisa batch
   async _checkBatchAvailability(
     gr_detail_id,
     product_id,
@@ -243,6 +243,7 @@ class DeliveryOrdersService {
       };
     });
   }
+
   async editDeliveryOrderById(
     do_id,
     { do_date, location_id, description, details },
@@ -384,11 +385,10 @@ class DeliveryOrdersService {
   }
 
   async deleteDeliveryOrderById(do_id) {
-    // ON DELETE CASCADE di schema sudah hapus detail otomatis
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
-      // cek apaah ada barus DO yang sudah ditarik ST
+      // cek apakah ada baris DO yang sudah ditarik ST
       const checkReferenceToSTQuery = {
         text: `
           SELECT std.product_id, SUM(std.qty) AS used_qty
@@ -469,7 +469,7 @@ class DeliveryOrdersService {
       [newStatus, so_id],
     );
   }
-  // kurangi outstanding_qty SO + update status header SO
+  // kurangi outstanding_qty SO (tidak boleh minus karena batch fisik kadang melebihi sisa outstanding qty) + update status header SO
   async _updateSOOutstanding(client, so_id, product_id, unit_id, qty) {
     const baseQty = await this._calculateBaseUnitQty(
       client,
@@ -490,4 +490,5 @@ class DeliveryOrdersService {
     await this._updateSOStatus(client, so_id);
   }
 }
+
 module.exports = DeliveryOrdersService;

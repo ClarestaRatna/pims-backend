@@ -27,4 +27,5 @@ class InventoryLedgerHandler {
     }
   }
 }
+
 module.exports = InventoryLedgerHandler;

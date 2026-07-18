@@ -1,5 +1,6 @@
 const routes = require("./routes");
 const InfoRecordsHandler = require("./handler");
+
 module.exports = {
   name: "info_records",
   version: "1.0.0",

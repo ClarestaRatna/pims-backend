@@ -46,7 +46,7 @@ class FreightsService {
     }
   }
 
-  // ambil freight yang belum dibuatkan IV
+  // ambil freight milik supplier tertentu yang belum dibuatkan IV, sebagai referensi membuat IV mode freight
   async getAvailableFreightsBySupplier(supplier_id) {
     const query = {
       text: `
@@ -62,4 +62,5 @@ class FreightsService {
     return result.rows;
   }
 }
+
 module.exports = FreightsService;

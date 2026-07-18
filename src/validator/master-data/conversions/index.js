@@ -1,5 +1,6 @@
 const { PostConversionPayloadSchema } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
+
 const ConversionsValidator = {
   validatePostConversionPayload: (payload) => {
     const validationResult = PostConversionPayloadSchema.validate(payload);
@@ -14,4 +15,5 @@ const ConversionsValidator = {
     }
   },
 };
+
 module.exports = ConversionsValidator;

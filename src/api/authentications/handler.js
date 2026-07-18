@@ -36,7 +36,6 @@ class AuthenticationsHandler {
       response.code(201);
       return response;
     } catch (error) {
-      console.error("ERROR postAuthenticationHandler:", error);
       throw error;
     }
   }
@@ -69,4 +68,5 @@ class AuthenticationsHandler {
     };
   }
 }
+
 module.exports = AuthenticationsHandler;

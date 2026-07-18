@@ -2,10 +2,12 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class UnitsService {
   constructor() {
     this._pool = new Pool();
   }
+  // cegah duplikasi nama unit di daftar saat menambah data
   async verifyNewName(unit_name) {
     const query = {
       text: "SELECT unit_name FROM unit WHERE LOWER(unit_name) = LOWER($1)",
@@ -18,6 +20,7 @@ class UnitsService {
       );
     }
   }
+  // cegah duplikasi nama unit di daftar setelah mengubah nama
   async verifyUpdatedNewName(unit_id, unit_name) {
     const query = {
       text: "SELECT unit_name FROM unit WHERE LOWER(unit_name) = LOWER($1) AND unit_id != $2",
@@ -30,6 +33,7 @@ class UnitsService {
       );
     }
   }
+
   async addUnit({ unit_name }) {
     await this.verifyNewName(unit_name);
     const queryGetLastId = {
@@ -49,6 +53,7 @@ class UnitsService {
     }
     return result.rows[0].unit_id;
   }
+
   async getUnits(q) {
     const query = {
       text: `
@@ -88,4 +93,5 @@ class UnitsService {
     return result.rows[0];
   }
 }
+
 module.exports = UnitsService;

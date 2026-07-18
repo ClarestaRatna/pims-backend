@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostLocationPayloadSchema = Joi.object({
   location_name: Joi.string().min(1).max(20).trim().required(),
   address: Joi.string().max(200).trim().allow(null, ""),
@@ -12,4 +13,5 @@ const PutLocationPayloadSchema = Joi.object({
   contact_person: Joi.string().min(1).max(50).trim().allow(null, ""),
   phone: Joi.string().min(7).max(13).allow(null, ""),
 });
+
 module.exports = { PostLocationPayloadSchema, PutLocationPayloadSchema };

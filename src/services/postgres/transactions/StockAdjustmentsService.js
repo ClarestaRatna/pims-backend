@@ -212,7 +212,10 @@ class StockAdjustmentsService {
     }
     return result.rows[0];
   }
-
+  /* 
+  1. rollback stock_summary dari detail lama (agar stock_summary bersih seolah SA belum pernah ada)
+  2. kemudian validasi (agar perhitungan current stock tidak menghitung baris lama)
+  3. baru insert detail baru */
   async editStockAdjustmentById(
     adj_id,
     { adj_date, location_id, reason, created_by, details },
@@ -285,7 +288,7 @@ class StockAdjustmentsService {
       client.release();
     }
   }
-
+  // rollback stock_summary dari detail yang dihapus
   async deleteStockAdjustmentById(adj_id) {
     const client = await this._pool.connect();
     try {
@@ -327,4 +330,5 @@ class StockAdjustmentsService {
     }
   }
 }
+
 module.exports = StockAdjustmentsService;

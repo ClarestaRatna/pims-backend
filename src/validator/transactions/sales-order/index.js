@@ -3,6 +3,7 @@ const {
   PostSalesOrderPayloadSchema,
   PutSalesOrderPayloadSchema,
 } = require("./schema");
+
 const SalesOrdersValidator = {
   validatePostSalesOrderPayload: (payload) => {
     const validationResult = PostSalesOrderPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const SalesOrdersValidator = {
     }
   },
 };
+
 module.exports = SalesOrdersValidator;

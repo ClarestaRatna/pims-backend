@@ -66,4 +66,5 @@ const stockAdjustmentsRoutes = (handler) => [
     },
   },
 ];
+
 module.exports = stockAdjustmentsRoutes;

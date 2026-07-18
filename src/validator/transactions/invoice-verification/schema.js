@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostInvoiceVerificationsPayloadSchema = Joi.object({
   invoice_no: Joi.string().required(),
   posting_date: Joi.date().iso().required(),
@@ -29,6 +30,7 @@ const PostInvoiceVerificationsPayloadSchema = Joi.object({
     )
     .required(),
 });
+
 module.exports = {
   PostInvoiceVerificationsPayloadSchema,
 };

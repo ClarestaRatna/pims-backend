@@ -2,10 +2,12 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class CustomersService {
   constructor() {
     this._pool = new Pool();
   }
+  // cegah duplikasi nama pelanggan di daftar saat menambah data
   async verifyNewCustomer(cust_name) {
     const query = {
       text: `
@@ -20,6 +22,7 @@ class CustomersService {
       );
     }
   }
+  // cegah duplikasi nama pelanggan di daftar setelah mengubah nama
   async verifyUpdatedNewName(cust_id, cust_name) {
     const query = {
       text: "SELECT cust_name FROM customer WHERE LOWER(cust_name) = LOWER($1) AND cust_id != $2",
@@ -80,8 +83,7 @@ class CustomersService {
     return result.rows[0];
   }
 
-  // mengatur status customer
-  // cek SO yang belum diambil
+  // cek pelanggan masih punya SO berjalan (pending/partially ship) sebagai syarat menonaktifkan status pelanggan
   async checkCustomerInActiveTransactions(cust_id) {
     const query = {
       text: `
@@ -93,6 +95,7 @@ class CustomersService {
     const result = await this._pool.query(query);
     return result.rows;
   }
+
   async updateCustomerStatus(cust_id) {
     const currentStatus = {
       text: "SELECT status FROM customer WHERE cust_id = $1",
@@ -137,4 +140,5 @@ class CustomersService {
     return result.rows[0];
   }
 }
+
 module.exports = CustomersService;

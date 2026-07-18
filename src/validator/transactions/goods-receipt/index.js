@@ -3,6 +3,7 @@ const {
   PostGoodsReceiptPayloadSchema,
   PutGoodsReceiptPayloadSchema,
 } = require("./schema");
+
 const GoodsReceiptsValidator = {
   validatePostGoodsReceiptPayload: (payload) => {
     const validationResult = PostGoodsReceiptPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const GoodsReceiptsValidator = {
     }
   },
 };
+
 module.exports = GoodsReceiptsValidator;

@@ -12,7 +12,7 @@ class PurchaseOrdersService {
     this._purchaseRequisitionsService = purchaseRequisitionsService;
   }
 
-  // ambil item PR yang masih ada remaining qty untuk referensi PO (masih ada requested qty tersisa di PR yang belum dibuatkan PO)
+  // ambil item PR terpilih yang masih ada sisa qty requested belum dibuatkan PO, untuk referensi buat PO
   async getPRAvailableItemsForPO(pr_id) {
     const query = {
       text: `
@@ -74,7 +74,8 @@ class PurchaseOrdersService {
     await this._purchaseRequisitionsService.updatePRStatusHeader(pr_id, client);
   }
 
-  // validasi homogenitas item dan purchase MOQ
+  // cek PO: item kertas (punya weight) dan bukan kertas tidak digabung dalam satu PO
+  // total weight PO dengan item kertas wajib memenuhi purchase MOQ supplier (jika ada)
   async _validatePOItemsAndMOQ(client, supplier_id, details) {
     const productIds = details.map((d) => d.product_id);
     const productResult = await client.query(
@@ -426,7 +427,7 @@ class PurchaseOrdersService {
       client.release();
     }
   }
-
+  // hanya bisa batal PO  berstatus open, dan fulfilled_qty PR terkait ikut di-rollback
   async cancelPurchaseOrder(po_id, status) {
     const client = await this._pool.connect();
     try {
@@ -470,7 +471,7 @@ class PurchaseOrdersService {
       client.release();
     }
   }
-
+  // tidak bisa hapus PO yang sudah completed/partially received, fulfilled_qty PR terkait ikut di-rollback.
   async deletePurchaseOrder(po_id) {
     const client = await this._pool.connect();
     try {
@@ -525,4 +526,5 @@ class PurchaseOrdersService {
     }
   }
 }
+
 module.exports = PurchaseOrdersService;

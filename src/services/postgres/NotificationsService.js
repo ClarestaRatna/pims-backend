@@ -244,4 +244,5 @@ class NotificationsService {
     return this.getNotifications(role);
   }
 }
+
 module.exports = NotificationsService;

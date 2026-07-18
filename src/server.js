@@ -2,120 +2,96 @@ require("dotenv").config();
 const Hapi = require("@hapi/hapi");
 const Jwt = require("@hapi/jwt");
 
-// users
 const users = require("./api/users");
 const UsersService = require("./services/postgres/UsersService");
 const UsersValidator = require("./validator/users");
 
-// authentications
 const authentications = require("./api/authentications");
 const AuthenticationsService = require("./services/postgres/AuthenticationsService");
 const AuthenticationsValidator = require("./validator/authentications");
 const TokenManager = require("./tokenize/TokenManager");
 
-// brands
 const brands = require("./api/master-data/brands");
 const BrandsService = require("./services/postgres/master-data/BrandsService");
-const BrandsValidator = require("./validator/brands");
+const BrandsValidator = require("./validator/master-data/brands");
 
-// categories
 const categories = require("./api/master-data/categories");
 const CategoriesService = require("./services/postgres/master-data/CategoriesService");
-const CategoriesValidator = require("./validator/categories");
+const CategoriesValidator = require("./validator/master-data/categories");
 
-// units
 const units = require("./api/master-data/units");
 const UnitsService = require("./services/postgres/master-data/UnitsService");
-const UnitsValidator = require("./validator/units");
+const UnitsValidator = require("./validator/master-data/units");
 
-// suppliers
 const suppliers = require("./api/master-data/suppliers");
 const SuppliersService = require("./services/postgres/master-data/SuppliersService");
-const SuppliersValidator = require("./validator/suppliers");
+const SuppliersValidator = require("./validator/master-data/suppliers");
 
-// locations
 const locations = require("./api/master-data/locations");
 const LocationsService = require("./services/postgres/master-data/LocationsService");
-const LocationsValidator = require("./validator/locations");
+const LocationsValidator = require("./validator/master-data/locations");
 
-// customers
 const customers = require("./api/master-data/customers");
 const CustomersService = require("./services/postgres/master-data/CustomersService");
-const CustomersValidator = require("./validator/customers");
+const CustomersValidator = require("./validator/master-data/customers");
 
-// material info records
 const info_records = require("./api/master-data/material-info-records");
 const InfoRecordsService = require("./services/postgres/master-data/InfoRecordsService");
-const InfoRecordsValidator = require("./validator/material-info-records");
+const InfoRecordsValidator = require("./validator/master-data/material-info-records");
 
-// unit conversions
 const conversions = require("./api/master-data/conversions");
 const ConversionsService = require("./services/postgres/master-data/ConversionsService");
-const ConversionsValidator = require("./validator/conversions");
+const ConversionsValidator = require("./validator/master-data/conversions");
 
-// product
 const products = require("./api/master-data/products");
 const ProductsService = require("./services/postgres/master-data/ProductsService");
-const ProductsValidator = require("./validator/products");
+const ProductsValidator = require("./validator/master-data/products");
 
-// purchase requisition
 const purchase_requisition = require("./api/transactions/purchase-requisition");
 const PurchaseRequisitionsService = require("./services/postgres/transactions/PurchaseRequisitionsService");
 const RequisitionsValidator = require("./validator/transactions/purchase-requisitions");
 
-// purchase order
 const purchase_order = require("./api/transactions/purchase-order");
 const PurchaseOrdersService = require("./services/postgres/transactions/PurchaseOrdersService");
 const PurchaseOrdersValidator = require("./validator/transactions/purchase-order");
 
-// goods receipt
 const goods_receipts = require("./api/transactions/goods-receipt");
 const GoodsReceiptsService = require("./services/postgres/transactions/GoodsReceiptsService");
 const GoodsReceiptsValidator = require("./validator/transactions/goods-receipt");
 
-// sales order
 const sales_order = require("./api/transactions/sales-order");
 const SalesOrdersService = require("./services/postgres/transactions/SalesOrderService");
 const SalesOrdersValidator = require("./validator/transactions/sales-order");
 
-// delivery order
 const delivery_order = require("./api/transactions/delivery-order");
 const DeliveryOrdersService = require("./services/postgres/transactions/DeliveryOrdersService");
 const DeliveryOrdersValidator = require("./validator/transactions/delivery-order");
 
-// stock transfer
 const stock_transfer = require("./api/transactions/stock-transfer");
 const StockTransfersService = require("./services/postgres/transactions/StockTransfersService");
 const StockTransferValidator = require("./validator/transactions/stock-transfer");
 
-// invoice verification
 const invoice_verification = require("./api/transactions/invoice-verification");
 const InvoiceVerificationsService = require("./services/postgres/transactions/InvoiceVerificationsService");
 const InvoiceVerificationsValidator = require("./validator/transactions/invoice-verification");
 
-// freight
 const freight = require("./api/transactions/freight");
 const FreightsService = require("./services/postgres/transactions/FreightsService");
 const FreightsValidator = require("./validator/transactions/freight");
 
-// stock adjustment
 const stock_adjustments = require("./api/transactions/adjustments");
 const StockAdjustmentsService = require("./services/postgres/transactions/StockAdjustmentsService");
 const AdjustmentsValidator = require("./validator/transactions/adjustment");
 
-// purchasing report
 const purchasing_report = require("./api/reports/purchasing-report");
 const PurchasingReportService = require("./services/postgres/reports/purchasingReportService");
 
-// inventory ledger
 const inventory_ledger = require("./api/reports/inventory-ledger");
 const InventoryLedgerService = require("./services/postgres/reports/inventoryLedgerService");
 
-// stock balance
 const stock_balance = require("./api/reports/stock-balance");
 const StockBalanceService = require("./services/postgres/reports/StockBalanceService");
 
-// stock adjustment report
 const stock_adjustment_report = require("./api/reports/stock-adjustment");
 const StockAdjustmentReportService = require("./services/postgres/reports/StockAdjustmentReportService");
 
@@ -383,6 +359,7 @@ const init = async () => {
     // Hapi yang menangani response secara default
     return h.continue;
   });
+  // cek permission per-route (di routes.js lewat plugins.permission), dijalankan setelah autentikasi berhasil
   server.ext("onPostAuth", async (request, h) => {
     const { permission } = request.route.settings.plugins;
     if (permission) {

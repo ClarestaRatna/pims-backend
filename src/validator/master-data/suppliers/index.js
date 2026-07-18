@@ -2,7 +2,8 @@ const {
   PostSupplierPayloadSchema,
   PutSupplierPayloadSchema,
 } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
+
 const SuppliersValidator = {
   validatePostSupplierPayload: (payload) => {
     const validationResult = PostSupplierPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const SuppliersValidator = {
     }
   },
 };
+
 module.exports = SuppliersValidator;

@@ -2,7 +2,8 @@ const {
   PostCategoryPayloadSchema,
   PutCategoryPayloadSchema,
 } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
+
 const CategoriesValidator = {
   validatePostCategoryPayload: (payload) => {
     const validationResult = PostCategoryPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const CategoriesValidator = {
     }
   },
 };
+
 module.exports = CategoriesValidator;

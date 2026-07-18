@@ -2,6 +2,7 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class InfoRecordsService {
   constructor() {
     this._pool = new Pool();
@@ -14,7 +15,7 @@ class InfoRecordsService {
     status,
   }) {
     try {
-      // validasi duplikasi pasangan product & supplier
+      // cek ketersediaan info record dengan duplikasi pasangan product & supplier
       const checkedAvailable = {
         text: "SELECT info_record_id FROM material_info_record WHERE supplier_id = $1 AND product_id = $2",
         values: [supplier_id, product_id],
@@ -95,7 +96,7 @@ class InfoRecordsService {
       const result = await this._pool.query(query);
       return result.rows;
     } catch (error) {
-      console.error("Error: " + error.message);
+      console.error(error.message);
       throw error;
     }
   }
@@ -112,7 +113,9 @@ class InfoRecordsService {
     return result.rows[0];
   }
 
-  // status MIF berubah saat supplier atau product dinonaktifkan
+  // status MIF berubah mengikuti status induk (supplier/product)
+  // semua MIF milik induk ikut dinonaktifkan saat dinonaktifkan
+  // MIF ikut aktif hanya jika mitra pasangannya juga aktif
   async updateStatusByParent(client, parent, parentId, status) {
     if (!["supplier", "product"].includes(parent)) {
       throw new InvariantError("Parent tidak valid");
@@ -178,4 +181,5 @@ class InfoRecordsService {
     return result.rows[0];
   }
 }
+
 module.exports = InfoRecordsService;

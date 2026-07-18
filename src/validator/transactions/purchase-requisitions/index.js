@@ -3,6 +3,7 @@ const {
   PostRequisitionPayloadSchema,
   PutRequisitionPayloadSchema,
 } = require("./schema");
+
 const RequisitionsValidator = {
   validatePostRequisitionPayload: (payload) => {
     const validationResult = PostRequisitionPayloadSchema.validate(payload);
@@ -17,4 +18,5 @@ const RequisitionsValidator = {
     }
   },
 };
+
 module.exports = RequisitionsValidator;

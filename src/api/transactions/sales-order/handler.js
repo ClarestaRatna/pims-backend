@@ -78,4 +78,5 @@ class SalesOrderHandler {
     };
   }
 }
+
 module.exports = SalesOrderHandler;

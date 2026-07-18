@@ -17,7 +17,6 @@ const PostStockTransferPayloadSchema = Joi.object({
     .min(1)
     .required(),
 });
-
 const PutStockTransferPayloadSchema = Joi.object({
   transfer_date: Joi.date().required(),
   from_loc_id: Joi.string().required(),

@@ -18,4 +18,5 @@ const StockTransferValidator = {
     }
   },
 };
+
 module.exports = StockTransferValidator;

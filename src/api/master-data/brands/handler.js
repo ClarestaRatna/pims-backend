@@ -1,4 +1,5 @@
 const AuthorizationError = require("../../../exceptions/AuthorizationError");
+
 class BrandsHandler {
   constructor(service, validator) {
     this._service = service;
@@ -57,4 +58,5 @@ class BrandsHandler {
     };
   }
 }
+
 module.exports = BrandsHandler;

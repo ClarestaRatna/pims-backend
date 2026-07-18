@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostAdjustmentPayloadSchema = Joi.object({
   adj_date: Joi.date().required(),
   location_id: Joi.string().required(),
@@ -35,6 +36,7 @@ const PutAdjustmentPayloadSchema = Joi.object({
     .min(1)
     .required(),
 });
+
 module.exports = {
   PostAdjustmentPayloadSchema,
   PutAdjustmentPayloadSchema,

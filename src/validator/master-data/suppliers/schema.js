@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostSupplierPayloadSchema = Joi.object({
   supplier_name: Joi.string().min(1).max(100).trim().required(),
   contact_person: Joi.string().min(1).max(100).trim().allow(null, ""),
@@ -30,4 +31,5 @@ const PutSupplierPayloadSchema = Joi.object({
   purchase_moq: Joi.number().positive().precision(2).allow(null, ""),
   lead_time_days: Joi.number().min(0).integer().allow(null, ""),
 }).options({ convert: true });
+
 module.exports = { PostSupplierPayloadSchema, PutSupplierPayloadSchema };

@@ -1,4 +1,5 @@
 const Joi = require("joi");
+
 const PostFreightPayloadSchema = Joi.object({
   iv_id: Joi.string().allow(null, ""),
   supplier_id: Joi.string().required(),
@@ -6,6 +7,7 @@ const PostFreightPayloadSchema = Joi.object({
   total: Joi.number().precision(2).allow(null, ""),
   description: Joi.string().max(200).trim().allow("", null),
 });
+
 module.exports = {
   PostFreightPayloadSchema,
 };

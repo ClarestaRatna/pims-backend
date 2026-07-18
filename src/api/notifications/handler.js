@@ -15,4 +15,5 @@ class NotificationsHandler {
     };
   }
 }
+
 module.exports = NotificationsHandler;

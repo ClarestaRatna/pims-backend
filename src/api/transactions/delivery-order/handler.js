@@ -81,6 +81,7 @@ class DeliveryOrderHandler {
       message: "Data berhasil dihapus",
     };
   }
+  // ambil item SO terpilih yang masih tersedia/outstanding
   async getSOAvailableItemsHandler(request) {
     const { so_id } = request.params;
     const availableItems =
@@ -93,4 +94,5 @@ class DeliveryOrderHandler {
     };
   }
 }
+
 module.exports = DeliveryOrderHandler;

@@ -285,7 +285,7 @@ class StockTransfersService {
       client.release();
     }
   }
-
+  // sisa qty DO otomatis terhitung ulang karena getDOAvailableItemsForST baca langsung stock_transfer_detail
   async deleteStockTransferById(st_id) {
     const client = await this._pool.connect();
     try {
@@ -360,4 +360,5 @@ class StockTransfersService {
     return result.rows;
   }
 }
+
 module.exports = StockTransfersService;

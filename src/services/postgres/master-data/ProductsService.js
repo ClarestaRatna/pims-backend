@@ -2,11 +2,13 @@ const { Pool } = require("pg");
 const generateID = require("../../../utils/autoGenerateID");
 const InvariantError = require("../../../exceptions/InvariantError");
 const NotFoundError = require("../../../exceptions/NotFoundError");
+
 class ProductsService {
   constructor(infoRecordsService) {
     this._pool = new Pool();
     this._infoRecordsService = infoRecordsService;
   }
+
   async addProducts({
     product_id,
     first_description,
@@ -52,6 +54,7 @@ class ProductsService {
     }
     return result.rows[0].product_id;
   }
+
   async getProducts(q, active_only) {
     const query = {
       text: `
@@ -85,6 +88,7 @@ class ProductsService {
     const result = await this._pool.query(query);
     return result.rows;
   }
+
   async getProductById(product_id) {
     const query = {
       text: "SELECT * FROM product WHERE product_id = $1",
@@ -174,7 +178,8 @@ class ProductsService {
     return result.rows;
   }
 
-  // Lalu dua hal: blocking (cek transaksi aktif) dan cascading (nonaktifkan MIF terkait):
+  // blokir jika ada transaksi aktif
+  // jika update berhasil, MIF terkait ikut dinonaktifkan/aktifkan (cascading)
   async updateProductStatus(product_id) {
     const currentStatus = await this._pool.query(
       "SELECT status FROM product WHERE product_id = $1",
@@ -205,7 +210,7 @@ class ProductsService {
       if (!result.rowCount) {
         throw new NotFoundError("Data tidak ditemukan");
       }
-      // cascading: nonaktifkan MIF saat products dinonaktifkan
+      // cascading: status MIF menyesuaikan (non/aktif) status produk
       const newStatus = result.rows[0].status;
       await this._infoRecordsService.updateStatusByParent(
         client,
@@ -222,6 +227,7 @@ class ProductsService {
       client.release();
     }
   }
+
   async editProductById(
     product_id,
     {
@@ -260,4 +266,5 @@ class ProductsService {
     return result.rows[0];
   }
 }
+
 module.exports = ProductsService;

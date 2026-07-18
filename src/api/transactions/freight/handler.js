@@ -7,7 +7,6 @@ class FreightsHandler {
     this.getAvailableFreightsHandler =
       this.getAvailableFreightsHandler.bind(this);
   }
-
   async postFreightHandler(request, h) {
     await this._validator.validatePostFreightsPayload(request.payload);
     const { iv_id, supplier_id, date, total, description } = request.payload;
@@ -28,9 +27,9 @@ class FreightsHandler {
     response.code(201);
     return response;
   }
-
   async getAvailableFreightsHandler(request) {
     const { supplier_id } = request.params;
+    // ambil freight milik supplier yang belum direferensikan IV untuk membuat IV mode freight
     const freights =
       await this._freightsService.getAvailableFreightsBySupplier(supplier_id);
     return {

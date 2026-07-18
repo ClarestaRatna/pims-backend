@@ -16,7 +16,6 @@ class GoodsReceiptsHandler {
     this.getGoodsReceiptsBySupplierHandler =
       this.getGoodsReceiptsBySupplierHandler.bind(this);
   }
-
   async postGoodsReceiptHandler(request, h) {
     await this._validator.validatePostGoodsReceiptPayload(request.payload);
     const gr_id = await this._goodsReceiptsService.addGoodsReceipt(
@@ -80,6 +79,7 @@ class GoodsReceiptsHandler {
   }
   async getPOAvailableItemsForGRHandler(request) {
     const { po_id } = request.params;
+    // ambil daftar item PO terpilih yang belum diterima sepenuhnya, untuk referensi membuat GR
     const items =
       await this._goodsReceiptsService.getPOAvailableItemsForGR(po_id);
     return {
@@ -91,6 +91,7 @@ class GoodsReceiptsHandler {
   }
   async getGoodsReceiptsBySupplierHandler(request) {
     const { supplier_id } = request.params;
+    // ambil daftar GR berdasarkan supplier terpilih yang masih belum direferensikan IV, untuk referensi membuat IV
     const goodsReceipts =
       await this._goodsReceiptsService.getGoodsReceiptsBySupplier(supplier_id);
     return {

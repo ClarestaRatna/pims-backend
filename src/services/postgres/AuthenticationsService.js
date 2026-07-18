@@ -1,5 +1,6 @@
 const { Pool } = require("pg");
 const InvariantError = require("../../exceptions/InvariantError");
+
 class AuthenticationsService {
   constructor() {
     this._pool = new Pool();
@@ -13,7 +14,6 @@ class AuthenticationsService {
     };
     await this._pool.query(query);
   }
-
   // mengecek token ada di database dan valid
   async verifyRefreshToken(token) {
     const query = {
@@ -33,4 +33,5 @@ class AuthenticationsService {
     await this._pool.query(query);
   }
 }
+
 module.exports = AuthenticationsService;

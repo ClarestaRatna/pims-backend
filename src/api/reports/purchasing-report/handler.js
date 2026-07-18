@@ -4,7 +4,6 @@ class PurchasingReportHandler {
     this.getPurchasingReport = this.getPurchasingReport.bind(this);
     this.getFreightReport = this.getFreightReport.bind(this);
   }
-
   async getPurchasingReport(request, h) {
     const { from, to, category_id, product_id, supplier_id, location_id } =
       request.query;
@@ -42,4 +41,5 @@ class PurchasingReportHandler {
     return response;
   }
 }
+
 module.exports = PurchasingReportHandler;

@@ -84,7 +84,8 @@ class StockBalanceService {
     return result.rows;
   }
 
-  // daftar branch (baris GR di INT)
+  // amnil daftar batch GR di INT yang masih tersisa (belum sepenuhnya ditarik DO), untuk referensi pilih batch di SO
+  // currentDOId: khusus mode edit, agar qty yang sudah terpakai di DO itu sendiri dianggap balik jadi available.
   async getAvailableBatches(product_id, currentDOId = null) {
     const query = {
       text: `
@@ -118,4 +119,5 @@ class StockBalanceService {
     return result.rows;
   }
 }
+
 module.exports = StockBalanceService;

@@ -14,8 +14,6 @@ class GoodsReceiptsService {
 
   // ambil item PO yang belum diterima sepenuhnya untuk dibuatkan GR
   async getPOAvailableItemsForGR(po_id) {
-    // pu utk ambil nama base unit dari product
-    // u utk ambil nama unit di PO
     const query = {
       text: `
         SELECT
@@ -24,8 +22,8 @@ class GoodsReceiptsService {
         JOIN purchase_order_header h ON d.po_id = h.po_id
         JOIN product p ON d.product_id = p.product_id
         JOIN category c ON p.category_id = c.category_id
-        JOIN unit u ON d.unit_id = u.unit_id
-        JOIN unit pu ON p.unit_id = pu.unit_id
+        JOIN unit u ON d.unit_id = u.unit_id -- unit yang dipakai di baris PO
+        JOIN unit pu ON p.unit_id = pu.unit_id -- base unit dari product
         LEFT JOIN material_info_record mir ON mir.product_id = d.product_id AND mir.supplier_id = h.supplier_id
         WHERE d.po_id = $1
         AND d.received_qty < d.base_unit_qty
@@ -36,8 +34,7 @@ class GoodsReceiptsService {
     const result = await this._pool.query(query);
     return result.rows;
   }
-
-  // received_weight di PO akan berubah dan status PO header berubah saat ada penerimaan barang
+  // received_weight di PO bertambah dan status PO header berubah (open/partially received/completed) saat ada penerimaan barang (GR)
   async _updatePOReceivedQty(
     client,
     po_id,
@@ -80,7 +77,6 @@ class GoodsReceiptsService {
       [newStatus, po_id],
     );
   }
-
   // kembalikan kondisi (rollback) received_qty di PO saat GR dihapus / diedit
   async _rollbackPOReceivedQty(
     client,
@@ -127,7 +123,7 @@ class GoodsReceiptsService {
       [newStatus, po_id],
     );
   }
-
+  // LTD supplier: perhitungan rata-rata selisih hari antara po_date dan GR pertama, dari seluruh PO milik supplier tersebut
   async _updateSupplierLeadTime(client, supplier_id) {
     const result = await client.query(
       `
@@ -472,7 +468,6 @@ class GoodsReceiptsService {
       }
       await client.query("COMMIT");
     } catch (error) {
-      console.error("ERROR editGoodsReceiptById:", error); // TAMBAHKAN INI
       await client.query("ROLLBACK");
       throw error;
     } finally {
@@ -537,11 +532,11 @@ class GoodsReceiptsService {
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
-      console.error("deleteGoodsReceipt error:", error.message);
       throw error;
     } finally {
       client.release();
     }
   }
 }
+
 module.exports = GoodsReceiptsService;

@@ -69,4 +69,5 @@ class SuppliersHandler {
     };
   }
 }
+
 module.exports = SuppliersHandler;

@@ -1,5 +1,5 @@
 const { PostUnitPayloadSchema, PutUnitPayloadSchema } = require("./schema");
-const InvariantError = require("../../exceptions/InvariantError");
+const InvariantError = require("../../../exceptions/InvariantError");
 const UnitsValidator = {
   validatePostUnitPayload: (payload) => {
     const validationResult = PostUnitPayloadSchema.validate(payload);

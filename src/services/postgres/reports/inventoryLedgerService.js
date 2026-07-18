@@ -1,4 +1,5 @@
 const { Pool } = require("pg");
+
 class InventoryLedgerService {
   constructor() {
     this._pool = new Pool();
@@ -160,4 +161,5 @@ class InventoryLedgerService {
     return result.rows;
   }
 }
+
 module.exports = InventoryLedgerService;
