@@ -17,7 +17,7 @@ class GoodsReceiptsService {
     const query = {
       text: `
         SELECT
-          d.po_detail_id, d.po_id, d.product_id, p.full_description AS product_name, c.category_name, c.category_id, d.unit_id, u.unit_name, p.unit_id AS base_unit_id, pu.unit_name AS base_unit_name, p.weight_per_base_unit, d.base_unit_qty, d.received_qty, (d.base_unit_qty - d.received_qty) AS remaining_qty, d.item_weight, d.price, d.subtotal, d.description, mir.supplier_product_name
+          d.po_detail_id, d.po_id, h.po_date, d.product_id, p.full_description AS product_name, c.category_name, c.category_id, d.unit_id, u.unit_name, p.unit_id AS base_unit_id, pu.unit_name AS base_unit_name, p.weight_per_base_unit, d.base_unit_qty, d.received_qty, (d.base_unit_qty - d.received_qty) AS remaining_qty, d.item_weight, d.price, d.subtotal, d.description, mir.supplier_product_name
         FROM purchase_order_detail d
         JOIN purchase_order_header h ON d.po_id = h.po_id
         JOIN product p ON d.product_id = p.product_id
@@ -147,6 +147,30 @@ class GoodsReceiptsService {
       [leadTimeDays, supplier_id],
     );
   }
+  // gr_date tidak boleh lebih awal dari po_date yang direferensikan
+  async _validateGRDateAgainstPO(client, gr_date, details) {
+    const poIds = [
+      ...new Set(details.map((item) => item.po_id).filter(Boolean)),
+    ];
+    if (poIds.length === 0) {
+      return;
+    } // tidak ada referensi PO, skip validasi
+
+    const result = await client.query(
+      `SELECT po_id, po_date FROM purchase_order_header WHERE po_id = ANY($1::text[]) AND po_date > $2`,
+      [poIds, gr_date],
+    );
+    if (result.rows.length > 0) {
+      const invalidPO = result.rows
+        .map(
+          (row) => `${row.po_id} (${row.po_date.toISOString().split("T")[0]})`,
+        )
+        .join(", ");
+      throw new InvariantError(
+        `Tanggal Goods Receipt tidak boleh lebih awal dari tanggal Purchase Order yang direferensikan: ${invalidPO}`,
+      );
+    }
+  }
 
   async addGoodsReceipt({
     gr_date,
@@ -170,6 +194,7 @@ class GoodsReceiptsService {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
+      await this._validateGRDateAgainstPO(client, gr_date, details);
       await client.query(
         `INSERT INTO goods_receipt_header(gr_id, gr_date, supplier_id, location_id, total_weight, description) VALUES($1, $2, $3, $4, $5, $6)`,
         [
@@ -351,7 +376,7 @@ class GoodsReceiptsService {
       if (!headerResult.rows.length) {
         throw new NotFoundError("Data tidak ditemukan");
       }
-
+      await this._validateGRDateAgainstPO(client, gr_date, details);
       await client.query(
         `UPDATE goods_receipt_header SET gr_date=$1, supplier_id=$2, location_id=$3, total_weight=$4, description=$5
            WHERE gr_id=$6`,
