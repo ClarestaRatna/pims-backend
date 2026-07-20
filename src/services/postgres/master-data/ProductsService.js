@@ -122,8 +122,7 @@ class ProductsService {
       JOIN goods_receipt_header grh ON grd.gr_id = grh.gr_id
       WHERE grd.product_id = $1
       AND NOT EXISTS (
-        SELECT 1 FROM invoice_verification_detail iv
-        WHERE iv.gr_id = grd.gr_id AND iv.product_id = grd.product_id
+        SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_detail_id = grd.gr_detail_id
       )
       UNION ALL
       SELECT DISTINCT 'SO' as source FROM sales_order_detail sod

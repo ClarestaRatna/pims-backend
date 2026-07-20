@@ -17,6 +17,7 @@ const PostInvoiceVerificationsPayloadSchema = Joi.object({
   details: Joi.array()
     .items(
       Joi.object({
+        gr_detail_id: Joi.string().required(),
         gr_id: Joi.string().required(),
         product_id: Joi.string().required(),
         invoice_qty: Joi.number().default(0).required(),

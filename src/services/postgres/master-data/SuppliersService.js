@@ -158,8 +158,7 @@ class SuppliersService {
         JOIN goods_receipt_detail grd ON grh.gr_id = grd.gr_id
         WHERE grh.supplier_id = $1
         AND NOT EXISTS (
-          SELECT 1 FROM invoice_verification_detail iv
-          WHERE iv.gr_id = grd.gr_id AND iv.product_id = grd.product_id
+          SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_detail_id = grd.gr_detail_id
         );
       `,
       values: [supplier_id],

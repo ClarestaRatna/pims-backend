@@ -82,9 +82,9 @@ class InvoiceVerificationsService {
       } else {
         const queryDetail = {
           text: `INSERT INTO invoice_verification_detail(
-          iv_detail_id, iv_id, gr_id, product_id, invoice_qty, qty, unit_id,
+          iv_detail_id, iv_id, gr_detail_id, gr_id, product_id, invoice_qty, qty, unit_id,
           invoice_price, price, invoice_amount, amount
-        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         };
         for (let i = 0; i < details.length; i++) {
           const item = details[i];
@@ -92,6 +92,7 @@ class InvoiceVerificationsService {
           await client.query(queryDetail, [
             iv_detail_id,
             iv_id,
+            item.gr_detail_id,
             item.gr_id,
             item.product_id,
             item.invoice_qty,
@@ -230,7 +231,7 @@ class InvoiceVerificationsService {
         WHERE d.gr_id = $1
         AND NOT EXISTS (
           SELECT 1 FROM invoice_verification_detail iv
-          WHERE iv.gr_id = d.gr_id AND iv.product_id = d.product_id
+          WHERE iv.gr_detail_id = d.gr_detail_id
         )
         ORDER BY d.product_id
       `,

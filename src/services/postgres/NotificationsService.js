@@ -55,8 +55,7 @@ class NotificationsService {
       SELECT DISTINCT h.gr_id FROM goods_receipt_header h
       JOIN goods_receipt_detail d ON h.gr_id = d.gr_id
       WHERE NOT EXISTS(
-        SELECT 1 FROM invoice_verification_detail iv
-        WHERE iv.gr_id = d.gr_id AND iv.product_id = d.product_id
+        SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_detail_id = d.gr_detail_id
       )
       ORDER BY h.gr_id
     `,

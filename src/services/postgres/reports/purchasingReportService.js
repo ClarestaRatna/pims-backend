@@ -19,8 +19,8 @@ class PurchasingReportService {
           ivh.posting_date, ivh.invoice_no, s.supplier_name, ivd.product_id, p.full_description AS product_name, u.unit_name, ivd.invoice_qty, ivd.invoice_price, ivd.invoice_amount AS total, poh.payment_type
         FROM invoice_verification_header ivh
         JOIN invoice_verification_detail ivd ON ivh.iv_id = ivd.iv_id
+        JOIN goods_receipt_detail grd ON ivd.gr_detail_id = grd.gr_detail_id
         JOIN supplier s ON ivh.supplier_id = s.supplier_id
-        JOIN goods_receipt_detail grd ON ivd.gr_id = grd.gr_id AND ivd.product_id = grd.product_id
         JOIN goods_receipt_header grh ON ivd.gr_id = grh.gr_id
         JOIN purchase_order_header poh ON grd.po_id = poh.po_id
         JOIN product p ON ivd.product_id = p.product_id

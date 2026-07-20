@@ -291,8 +291,7 @@ class GoodsReceiptsService {
         JOIN goods_receipt_detail d ON h.gr_id = d.gr_id
         WHERE h.supplier_id = $1
         AND NOT EXISTS (
-          SELECT 1 FROM invoice_verification_detail iv
-          WHERE iv.gr_id = d.gr_id AND iv.product_id = d.product_id
+          SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_detail_id = d.gr_detail_id
         )
         ORDER BY h.gr_id
       `,
@@ -366,7 +365,7 @@ class GoodsReceiptsService {
                 'unit_id', d.unit_id,
                 'unit_name', u.unit_name,
                 'received_weight', d.received_weight,
-                'is_referenced_by_iv', EXISTS(SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_id = h.gr_id AND iv.product_id = d.product_id),
+                'is_referenced_by_iv', EXISTS(SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_detail_id = d.gr_detail_id),
                 'po_remaining_qty', CASE WHEN d.po_id IS NOT NULL
                 THEN (pod.base_unit_qty - pod.received_qty + d.qty)
                 ELSE NULL END
@@ -426,8 +425,7 @@ class GoodsReceiptsService {
         `SELECT d.po_id, d.po_detail_id, d.product_id, d.qty, d.ball_qty, d.qty_per_ball, d.unit_id, d.received_weight,
                 (
             EXISTS(
-              SELECT 1 FROM invoice_verification_detail iv
-              WHERE iv.gr_id = d.gr_id AND iv.product_id = d.product_id
+              SELECT 1 FROM invoice_verification_detail iv WHERE iv.gr_detail_id = d.gr_detail_id
             )
             OR EXISTS(
               SELECT 1 FROM delivery_order_detail dod
