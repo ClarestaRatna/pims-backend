@@ -34,6 +34,27 @@ class GoodsReceiptsService {
     const result = await this._pool.query(query);
     return result.rows;
   }
+  // received date dihitung ulang dari MAX(gr_date) seluruh GR yang masih ada untuk line item  PR tersebut
+  async _updatePRReceivedDate(client, pr_id, product_id) {
+    if (!pr_id) {
+      return;
+    }
+    await client.query(
+      `
+    UPDATE purchase_requisition_detail prd
+    SET received_date = sub.max_gr_date
+    FROM (
+      SELECT $1::text AS pr_id, $2::text AS product_id, MAX(grh.gr_date) AS max_gr_date
+      FROM purchase_order_detail pod
+      JOIN goods_receipt_detail grd ON grd.po_detail_id = pod.po_detail_id
+      JOIN goods_receipt_header grh ON grd.gr_id = grh.gr_id
+      WHERE pod.pr_id = $1 AND pod.product_id = $2
+    ) sub
+    WHERE prd.pr_id = sub.pr_id AND prd.product_id = sub.product_id
+    `,
+      [pr_id, product_id],
+    );
+  }
   // received_weight di PO bertambah dan status PO header berubah (open/partially received/completed) saat ada penerimaan barang (GR)
   async _updatePOReceivedQty(
     client,
@@ -42,22 +63,26 @@ class GoodsReceiptsService {
     base_unit_qty,
     po_detail_id = null,
   ) {
+    let updateResult;
     if (po_detail_id) {
-      await client.query(
+      updateResult = await client.query(
         `UPDATE purchase_order_detail
        SET received_qty = received_qty + $1
-       WHERE po_detail_id = $2`,
+       WHERE po_detail_id = $2 RETURNING pr_id, product_id`,
         [base_unit_qty, po_detail_id],
       );
     } else {
-      await client.query(
+      updateResult = await client.query(
         `UPDATE purchase_order_detail
        SET received_qty = received_qty + $1
-       WHERE po_id = $2 AND product_id = $3`,
+       WHERE po_id = $2 AND product_id = $3 RETURNING pr_id, product_id`,
         [base_unit_qty, po_id, product_id],
       );
     }
-
+    // cascade received_date ke PR line terkait (kalau PO line ini direferensikan dari PR)
+    for (const row of updateResult.rows) {
+      await this._updatePRReceivedDate(client, row.pr_id, row.product_id);
+    }
     // update status PO header
     const result = await client.query(
       `SELECT 
@@ -85,26 +110,32 @@ class GoodsReceiptsService {
     base_unit_qty,
     po_detail_id = null,
   ) {
+    let updateResult;
     if (po_detail_id) {
-      await client.query(
+      updateResult = await client.query(
         `UPDATE purchase_order_detail
        SET received_qty = CASE
          WHEN received_qty - $1 < 0 THEN 0
          ELSE received_qty - $1
        END
-       WHERE po_detail_id = $2`,
+       WHERE po_detail_id = $2
+       RETURNING pr_id, product_id`,
         [base_unit_qty, po_detail_id],
       );
     } else {
-      await client.query(
+      updateResult = await client.query(
         `UPDATE purchase_order_detail
        SET received_qty = CASE
          WHEN received_qty - $1 < 0 THEN 0
          ELSE received_qty - $1
        END
-       WHERE po_id = $2 AND product_id = $3`,
+       WHERE po_id = $2 AND product_id = $3
+       RETURNING pr_id, product_id`,
         [base_unit_qty, po_id, product_id],
       );
+    }
+    for (const row of updateResult.rows) {
+      await this._updatePRReceivedDate(client, row.pr_id, row.product_id);
     }
     // rollback status PO ke open atau partially received
     const result = await client.query(
