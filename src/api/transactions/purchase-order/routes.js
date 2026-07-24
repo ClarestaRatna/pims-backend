@@ -58,7 +58,7 @@ const routes = (handler) => [
   },
   {
     method: "PATCH",
-    path: "/purchase-orders/{po_id}/status",
+    path: "/purchase-orders/{po_id*5}/status",
     handler: handler.cancelPurchaseOrderByIdHandler,
     options: {
       auth: "pimstest_jwt",
