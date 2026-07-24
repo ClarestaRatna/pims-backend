@@ -12,6 +12,7 @@ const PostSalesOrderPayloadSchema = Joi.object({
         unit_id: Joi.string().required(),
       }),
     )
+    .min(1)
     .required(),
 });
 const PutSalesOrderPayloadSchema = Joi.object({
