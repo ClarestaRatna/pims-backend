@@ -529,6 +529,7 @@ class GoodsReceiptsService {
     }
   }
 
+  // blokir karena IV, dan blokir karena DO
   async deleteGoodsReceipt(gr_id) {
     const client = await this._pool.connect();
     try {
@@ -548,6 +549,18 @@ class GoodsReceiptsService {
       if (ivCheck.rows.length > 0) {
         throw new InvariantError(
           "GR tidak dapat dihapus karena sudah ada Invoice yang mereferensikan GR ini. Hapus Invoice terlebih dahulu.",
+        );
+      }
+      // cek line item yang sudah direferensikan DO
+      const doCheck = await client.query(
+        `SELECT dod.do_detail_id FROM delivery_order_detail dod
+         JOIN goods_receipt_detail grd ON dod.gr_detail_id = grd.gr_detail_id
+         WHERE grd.gr_id = $1`,
+        [gr_id],
+      );
+      if (doCheck.rows.length > 0) {
+        throw new InvariantError(
+          "GR tidak dapat dihapus karena sudah ada Delivery Order yang mereferensikan GR ini. Hapus Delivery Order terlebih dahulu.",
         );
       }
       // kembalikan kondisi received_qty PO akibat GR dihapus
