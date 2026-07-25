@@ -1,4 +1,5 @@
 const { Pool } = require("pg");
+const generateID = require("../../../utils/autoGenerateID");
 const {
   generateTransactionID,
   convertedMonth,
@@ -483,26 +484,19 @@ class GoodsReceiptsService {
         [gr_id, lockedIds],
       );
 
-      // cari nomor urut terakhir yang masih terpakai (termasuk baris terkunci yang tidak ikut dihapus),
-      // supaya gr_detail_id baru tidak bertabrakan dan tidak lagi memakai product_id sebagai suffix
-      const existingDetailIds = await client.query(
-        `SELECT gr_detail_id FROM goods_receipt_detail WHERE gr_id = $1`,
+      const lastDetailResult = await client.query(
+        `SELECT gr_detail_id FROM goods_receipt_detail WHERE gr_id = $1 ORDER BY gr_detail_id DESC LIMIT 1`,
         [gr_id],
       );
-      let lastSeq = 0;
-      for (const row of existingDetailIds.rows) {
-        const suffix = row.gr_detail_id.split("-").pop();
-        if (/^\d+$/.test(suffix)) {
-          lastSeq = Math.max(lastSeq, parseInt(suffix, 10));
-        }
-      }
+      let lastDetailId = lastDetailResult.rows[0]?.gr_detail_id || null;
 
       // insert ulang baris yang tidak terkunci dari payload baru (baris terkunci sengaja tidak disentuh)
       for (const item of details) {
         if (lockedIds.includes(item.product_id)) {
           continue;
         }
-        const gr_detail_id = `${gr_id}-${item.product_id}`;
+        const gr_detail_id = generateID(lastDetailId, gr_id);
+        lastDetailId = gr_detail_id; // lanjut penomoran berikutnya di iterasi selanjutnya
         await client.query(
           `INSERT INTO goods_receipt_detail(gr_detail_id, gr_id, po_id, po_detail_id, product_id, qty, ball_qty, qty_per_ball, unit_id, received_weight)
              VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
