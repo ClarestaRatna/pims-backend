@@ -483,6 +483,20 @@ class GoodsReceiptsService {
         [gr_id, lockedIds],
       );
 
+      // cari nomor urut terakhir yang masih terpakai (termasuk baris terkunci yang tidak ikut dihapus),
+      // supaya gr_detail_id baru tidak bertabrakan dan tidak lagi memakai product_id sebagai suffix
+      const existingDetailIds = await client.query(
+        `SELECT gr_detail_id FROM goods_receipt_detail WHERE gr_id = $1`,
+        [gr_id],
+      );
+      let lastSeq = 0;
+      for (const row of existingDetailIds.rows) {
+        const suffix = row.gr_detail_id.split("-").pop();
+        if (/^\d+$/.test(suffix)) {
+          lastSeq = Math.max(lastSeq, parseInt(suffix, 10));
+        }
+      }
+
       // insert ulang baris yang tidak terkunci dari payload baru (baris terkunci sengaja tidak disentuh)
       for (const item of details) {
         if (lockedIds.includes(item.product_id)) {
