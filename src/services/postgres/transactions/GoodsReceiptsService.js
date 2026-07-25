@@ -462,6 +462,12 @@ class GoodsReceiptsService {
       }
       const lockedIds = lockedDetails.map((d) => d.product_id);
 
+      // hapus hanya baris yang TIDAK terkunci
+      await client.query(
+        `DELETE FROM goods_receipt_detail WHERE gr_id = $1 AND NOT (product_id = ANY($2::text[]))`,
+        [gr_id, lockedIds],
+      );
+
       // rollback received_qty PO hanya utk baris yang TIDAK terkunci (akan dihapus & diganti)
       for (const old of oldDetails) {
         if (lockedIds.includes(old.product_id)) {
@@ -477,12 +483,6 @@ class GoodsReceiptsService {
           );
         }
       }
-
-      // hapus hanya baris yang TIDAK terkunci
-      await client.query(
-        `DELETE FROM goods_receipt_detail WHERE gr_id = $1 AND NOT (product_id = ANY($2::text[]))`,
-        [gr_id, lockedIds],
-      );
 
       const lastDetailResult = await client.query(
         `SELECT gr_detail_id FROM goods_receipt_detail WHERE gr_id = $1 ORDER BY gr_detail_id DESC LIMIT 1`,
@@ -576,6 +576,9 @@ class GoodsReceiptsService {
         "SELECT po_id, po_detail_id, product_id, qty FROM goods_receipt_detail WHERE gr_id = $1",
         [gr_id],
       );
+      await client.query("DELETE FROM goods_receipt_detail WHERE gr_id = $1", [
+        gr_id,
+      ]);
       for (const old of oldDetails.rows) {
         if (old.po_id) {
           await this._rollbackPOReceivedQty(
@@ -587,9 +590,6 @@ class GoodsReceiptsService {
           );
         }
       }
-      await client.query("DELETE FROM goods_receipt_detail WHERE gr_id = $1", [
-        gr_id,
-      ]);
       const hasPOReference = oldDetails.rows.some((old) => old.po_id);
       if (hasPOReference) {
         await this._updateSupplierLeadTime(
