@@ -1,4 +1,5 @@
 const { Pool } = require("pg");
+const generateID = require("../../../utils/autoGenerateID");
 const {
   generateTransactionID,
   convertedMonth,
@@ -333,13 +334,21 @@ class DeliveryOrdersService {
       };
       await client.query(queryDeleteUnlocked);
 
+      // ambil do_detail_id terakhir, dan beri penomoran baris baru agar do_detail_id unik
+      const lastDetailResult = await client.query(
+        `SELECT do_detail_id FROM delivery_order_detail WHERE do_id = $1 ORDER BY do_detail_id DESC LIMIT 1`,
+        [do_id],
+      );
+      let lastDetailId = lastDetailResult.rows[0]?.do_detail_id || null;
+
       // insert ulang baris yang tidak terkunci (baris terkunci sengaja tidak disentuh)
       const queryDetail = {
         text: "INSERT INTO delivery_order_detail(do_detail_id, do_id, so_id, product_id, qty, unit_id, total, gr_detail_id) VALUES($1, $2, $3, $4, $5, $6, $7, $8)",
       };
       for (const item of details) {
         if (lockedIds.includes(item.product_id)) continue;
-        const do_detail_id = `${do_id}-${item.product_id}`;
+        const do_detail_id = generateID(lastDetailId, do_id);
+        lastDetailId = do_detail_id; // lanjut penomoran berikutnya di iterasi selanjutnya
         const total = await this._calculateBaseUnitQty(
           client,
           item.product_id,
