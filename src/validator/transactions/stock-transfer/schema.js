@@ -12,6 +12,7 @@ const PostStockTransferPayloadSchema = Joi.object({
         product_id: Joi.string().required(),
         qty: Joi.number().precision(2).required(),
         unit_id: Joi.string().required(),
+        do_detail_id: Joi.string().required(),
       }),
     )
     .min(1)
@@ -28,6 +29,7 @@ const PutStockTransferPayloadSchema = Joi.object({
         product_id: Joi.string().required(),
         qty: Joi.number().precision(2).required(),
         unit_id: Joi.string().required(),
+        do_detail_id: Joi.string().required(),
       }),
     )
     .min(1)

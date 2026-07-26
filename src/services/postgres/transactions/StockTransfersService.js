@@ -29,18 +29,15 @@ class StockTransfersService {
   }
 
   // total qty produk ini yang sudah dipakai di ST lain dalam DO yg sama
-  async _getUsedQty(client, do_id, product_id, excludeStId = null) {
+  async _getUsedQty(client, do_detail_id, excludeStId = null) {
     const queryUsed = {
       text: `
       SELECT SUM(std.qty) AS used_qty
       FROM stock_transfer_detail std
-      JOIN stock_transfer_header sth ON std.st_id = sth.st_id
-      WHERE sth.do_id = $1 AND std.product_id = $2
-      ${excludeStId ? "AND sth.st_id != $3" : ""}
+      WHERE std.do_detail_id = $1
+      ${excludeStId ? "AND std.st_id != $2" : ""}
     `,
-      values: excludeStId
-        ? [do_id, product_id, excludeStId]
-        : [do_id, product_id],
+      values: excludeStId ? [do_detail_id, excludeStId] : [do_detail_id],
     };
     const result = await client.query(queryUsed);
     return Number(result.rows[0].used_qty); // null -> 0 otomatis
@@ -57,20 +54,19 @@ class StockTransfersService {
       await this._validateBaseUnit(client, item.product_id, item.unit_id);
 
       const queryDoDetail = {
-        text: "SELECT total FROM delivery_order_detail WHERE do_id = $1 AND product_id = $2",
-        values: [do_id, item.product_id],
+        text: "SELECT total FROM delivery_order_detail WHERE do_detail_id = $1 AND do_id = $2 AND product_id = $3",
+        values: [item.do_detail_id, do_id, item.product_id],
       };
       const doDetailResult = await client.query(queryDoDetail);
       if (!doDetailResult.rows.length) {
         throw new InvariantError(
-          `Produk ${item.product_id} tidak terdapat di Delivery Order ${do_id}`,
+          `Baris Delivery Order ${item.do_detail_id} untuk produk ${item.product_id} tidak ditemukan`,
         );
       }
       const doQty = Number(doDetailResult.rows[0].total);
       const usedQty = await this._getUsedQty(
         client,
-        do_id,
-        item.product_id,
+        item.do_detail_id,
         excludeStId,
       );
       const remaining = doQty - usedQty;
@@ -129,7 +125,7 @@ class StockTransfersService {
       await client.query(queryHeader);
 
       const queryDetail = {
-        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id) VALUES($1, $2, $3, $4)",
+        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id, do_detail_id) VALUES($1, $2, $3, $4, $5)",
       };
       for (const item of details) {
         await client.query(queryDetail, [
@@ -137,6 +133,7 @@ class StockTransfersService {
           item.product_id,
           item.qty,
           item.unit_id,
+          item.do_detail_id,
         ]);
       }
       await client.query("COMMIT");
@@ -190,6 +187,7 @@ class StockTransfersService {
             json_agg(
               json_build_object(
                 'product_id', d.product_id,
+                'do_detail_id', d.do_detail_id,
                 'category_name', c.category_name,
                 'product_name', p.full_description,
                 'qty', d.qty,
@@ -198,10 +196,8 @@ class StockTransfersService {
                 'do_total_qty', dod.total - COALESCE((
                   SELECT SUM(std2.qty)
                   FROM stock_transfer_detail std2
-                  JOIN stock_transfer_header sth2 ON std2.st_id = sth2.st_id
-                  WHERE sth2.do_id = h.do_id
-                  AND sth2.st_id != h.st_id
-                  AND std2.product_id = d.product_id
+                  WHERE std2.do_detail_id = d.do_detail_id
+                  AND std2.st_id != h.st_id
                 ), 0)
               )
             ) AS details
@@ -212,8 +208,7 @@ class StockTransfersService {
           LEFT JOIN product p ON d.product_id = p.product_id
           LEFT JOIN category c ON p.category_id = c.category_id
           LEFT JOIN unit u ON d.unit_id = u.unit_id
-          LEFT JOIN delivery_order_detail dod
-            ON dod.do_id = h.do_id AND dod.product_id = d.product_id
+          LEFT JOIN delivery_order_detail dod ON dod.do_detail_id = d.do_detail_id
           WHERE h.st_id = $1
           GROUP BY h.st_id, TO_CHAR(h.transfer_date, 'YYYY-MM-DD'), h.do_id, h.from_loc_id, fl.location_name, h.to_loc_id, tl.location_name, h.description, h.created_at
         `,
@@ -266,7 +261,7 @@ class StockTransfersService {
       await client.query(queryDelete);
 
       const queryDetail = {
-        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id) VALUES($1, $2, $3, $4)",
+        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id, do_detail_id) VALUES($1, $2, $3, $4, $5)",
       };
       for (const item of details) {
         await client.query(queryDetail, [
@@ -274,6 +269,7 @@ class StockTransfersService {
           item.product_id,
           item.qty,
           item.unit_id,
+          item.do_detail_id,
         ]);
       }
       await client.query("COMMIT");
@@ -311,25 +307,24 @@ class StockTransfersService {
   async getDOAvailableItemsForST(do_id) {
     const query = {
       text: `
-        SELECT
-          d.product_id, p.full_description, c.category_name,
-          d.qty, d.unit_id, u.unit_name,
-          (d.total - COALESCE(used.qty, 0)) AS total
-        FROM delivery_order_detail d
-        JOIN product p ON d.product_id = p.product_id
-        JOIN category c ON p.category_id = c.category_id
-        JOIN unit u ON d.unit_id = u.unit_id
-        LEFT JOIN (
-          SELECT std.product_id, SUM(std.qty) AS qty
-          FROM stock_transfer_detail std
-          JOIN stock_transfer_header sth ON std.st_id = sth.st_id
-          WHERE sth.do_id = $1
-          GROUP BY std.product_id
-        ) used ON used.product_id = d.product_id
-        WHERE d.do_id = $1
-        AND (d.total - COALESCE(used.qty, 0)) > 0
-        ORDER BY d.product_id
-      `,
+      SELECT
+        d.do_detail_id, d.product_id, p.full_description, c.category_name,
+        d.qty, d.unit_id, u.unit_name,
+        (d.total - COALESCE(used.qty, 0)) AS total
+      FROM delivery_order_detail d
+      JOIN product p ON d.product_id = p.product_id
+      JOIN category c ON p.category_id = c.category_id
+      JOIN unit u ON d.unit_id = u.unit_id
+      LEFT JOIN (
+        SELECT std.do_detail_id, SUM(std.qty) AS qty
+        FROM stock_transfer_detail std
+        WHERE std.do_detail_id IS NOT NULL
+        GROUP BY std.do_detail_id
+      ) used ON used.do_detail_id = d.do_detail_id
+      WHERE d.do_id = $1
+      AND (d.total - COALESCE(used.qty, 0)) > 0
+      ORDER BY d.do_detail_id
+    `,
       values: [do_id],
     };
     const result = await this._pool.query(query);
@@ -344,17 +339,17 @@ class StockTransfersService {
   async getAvailableDOIds() {
     const query = {
       text: `
-        SELECT DISTINCT d.do_id
-        FROM delivery_order_detail d
-        LEFT JOIN (
-          SELECT std.product_id, sth.do_id, SUM(std.qty) AS qty
-          FROM stock_transfer_detail std
-          JOIN stock_transfer_header sth ON std.st_id = sth.st_id
-          GROUP BY std.product_id, sth.do_id
-        ) used ON used.product_id = d.product_id AND used.do_id = d.do_id
-        WHERE (d.total - COALESCE(used.qty, 0)) > 0
-        ORDER BY d.do_id
-      `,
+      SELECT DISTINCT d.do_id
+      FROM delivery_order_detail d
+      LEFT JOIN (
+        SELECT std.do_detail_id, SUM(std.qty) AS qty
+        FROM stock_transfer_detail std
+        WHERE std.do_detail_id IS NOT NULL
+        GROUP BY std.do_detail_id
+      ) used ON used.do_detail_id = d.do_detail_id
+      WHERE (d.total - COALESCE(used.qty, 0)) > 0
+      ORDER BY d.do_id
+    `,
     };
     const result = await this._pool.query(query);
     return result.rows;
