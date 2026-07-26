@@ -217,17 +217,19 @@ class InvoiceVerificationsService {
       text: `
         SELECT
           d.gr_detail_id, d.product_id, c.category_name, p.full_description AS product_name,
-          d.qty, d.ball_qty, d.qty_per_ball, d.unit_id, u.unit_name,
+          d.qty, d.ball_qty, d.qty_per_ball, p.unit_id, bu.unit_name,
           d.received_weight, h.location_id, l.location_name,
-          pod.price
+          pod.price / COALESCE(uc.volume, 1) AS price
         FROM goods_receipt_detail d
         JOIN goods_receipt_header h ON d.gr_id = h.gr_id
         JOIN product p ON d.product_id = p.product_id
         JOIN category c ON p.category_id = c.category_id
-        JOIN unit u ON d.unit_id = u.unit_id
+        JOIN unit bu ON p.unit_id = bu.unit_id
         JOIN location l ON h.location_id = l.location_id
         LEFT JOIN purchase_order_detail pod
           ON pod.po_detail_id = d.po_detail_id
+        LEFT JOIN unit_conversion uc
+          ON uc.product_id = pod.product_id AND uc.unit_id = pod.unit_id
         WHERE d.gr_id = $1
         AND NOT EXISTS (
           SELECT 1 FROM invoice_verification_detail iv
