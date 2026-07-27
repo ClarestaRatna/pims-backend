@@ -102,30 +102,6 @@ class SuppliersService {
     return result.rows;
   }
 
-  // estimasi pembelian hingga penerimaan barang
-  async getSupplierLeadTime(supplier_id) {
-    const query = {
-      text: `
-        SELECT AVG(gr.gr_date - po.po_date) as avg_lead_time_days FROM
-        goods_receipt_header gr JOIN
-        purchase_order_header po ON
-        gr.po_id = po.po_id
-        WHERE po.supplier_id = $1 AND gr.gr_date IS NOT NULL
-      `,
-      values: [supplier_id],
-    };
-    const result = await this._pool.query(query);
-    return Math.round(result.rows[0].avg_lead_time_days || 0); // bulatkan nilai ke bawah
-  }
-  async updateLeadTime(supplier_id) {
-    const newTimeDays = await this.getSupplierLeadTime(supplier_id);
-    const query = {
-      text: `UPDATE supplier SET lead_time_days = $1 WHERE supplier_id = $2`,
-      values: [newTimeDays, supplier_id],
-    };
-    await this._pool.query(query);
-  }
-
   async getSupplierById(supplier_id) {
     const query = {
       text: "SELECT * FROM supplier WHERE supplier_id = $1",
