@@ -29,6 +29,7 @@ class StockTransfersService {
   }
 
   // total qty produk ini yang sudah dipakai di ST lain dalam DO yg sama
+  // excludeStId <- st dikecualikan
   async _getUsedQty(client, do_detail_id, excludeStId = null) {
     const queryUsed = {
       text: `
