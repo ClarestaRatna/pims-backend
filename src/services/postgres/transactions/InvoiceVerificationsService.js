@@ -75,6 +75,7 @@ class InvoiceVerificationsService {
             "Freight tidak ditemukan atau sudah dibuatkan Invoice Verification",
           );
         }
+        // menambahkan iv_id ke freight, karena 1 freight hanya utk 1 IV.
         await client.query(
           "UPDATE freight_header SET iv_id = $1 WHERE freight_id = $2",
           [iv_id, freight_id],
