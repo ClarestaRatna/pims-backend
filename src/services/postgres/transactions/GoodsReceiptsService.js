@@ -35,7 +35,7 @@ class GoodsReceiptsService {
     const result = await this._pool.query(query);
     return result.rows;
   }
-  // received date dihitung ulang dari MAX(gr_date) seluruh GR yang masih ada untuk line item  PR tersebut
+  // received date dihitung ulang dari MAX(gr_date) seluruh GR yang masih ada untuk line item  PR tersebut. Mengambil tanggal GE paling terbaru / akhir
   async _updatePRReceivedDate(client, pr_id, product_id) {
     if (!pr_id) {
       return;
@@ -56,7 +56,7 @@ class GoodsReceiptsService {
       [pr_id, product_id],
     );
   }
-  // received_weight di PO bertambah dan status PO header berubah (open/partially received/completed) saat ada penerimaan barang (GR)
+  // received_qty di PO bertambah dan status PO header berubah (open/partially received/completed) saat ada penerimaan barang (GR)
   async _updatePOReceivedQty(
     client,
     po_id,
@@ -81,6 +81,7 @@ class GoodsReceiptsService {
       );
     }
     // cascade received_date ke PR line terkait (kalau PO line ini direferensikan dari PR)
+    // saat po_detail_id kosong, maka po_id + product_id bisa kena banyak baris, jadi loop membantu jalan lebih dari 1 kali.
     for (const row of updateResult.rows) {
       await this._updatePRReceivedDate(client, row.pr_id, row.product_id);
     }
@@ -155,7 +156,7 @@ class GoodsReceiptsService {
       [newStatus, po_id],
     );
   }
-  // LTD supplier: perhitungan rata-rata selisih hari antara po_date dan GR pertama, dari seluruh PO milik supplier tersebut
+  // LTD supplier: perhitungan rata-rata selisih hari antara po_date dan GR pertama
   async _updateSupplierLeadTime(client, supplier_id) {
     const result = await client.query(
       `
@@ -188,6 +189,7 @@ class GoodsReceiptsService {
       return;
     } // tidak ada referensi PO, skip validasi
 
+    // ANY($1::text[]): cek apakah po_id cocok dengan salah satu daftar id di array $1, karena GR bisa referensi ke beberapa PO sekaligus
     const result = await client.query(
       `SELECT po_id, po_date FROM purchase_order_header WHERE po_id = ANY($1::text[]) AND po_date > $2`,
       [poIds, gr_date],
@@ -421,7 +423,8 @@ class GoodsReceiptsService {
         ],
       );
 
-      // ambil detail lama + tandai baris yang sudah direferensikan IV (terkunci)
+      // ambil detail lama + tandai baris yang sudah direferensikan IV atau dikirim keluar (terkunci)
+      // supaya baris yang Id nya sudah terkunci tidak terhapus
       const oldDetailsResult = await client.query(
         `SELECT d.po_id, d.po_detail_id, d.product_id, d.qty, d.ball_qty, d.qty_per_ball, d.unit_id, d.received_weight,
                 (
