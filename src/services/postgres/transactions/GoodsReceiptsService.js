@@ -213,6 +213,7 @@ class GoodsReceiptsService {
     total_weight,
     description,
     details,
+    created_by,
   }) {
     const date = new Date(gr_date);
     const month = convertedMonth(date.getMonth() + 1);
@@ -230,7 +231,7 @@ class GoodsReceiptsService {
       await client.query("BEGIN");
       await this._validateGRDateAgainstPO(client, gr_date, details);
       await client.query(
-        `INSERT INTO goods_receipt_header(gr_id, gr_date, supplier_id, location_id, total_weight, description) VALUES($1, $2, $3, $4, $5, $6)`,
+        `INSERT INTO goods_receipt_header(gr_id, gr_date, supplier_id, location_id, total_weight, description, created_by) VALUES($1, $2, $3, $4, $5, $6, $7)`,
         [
           gr_id,
           gr_date,
@@ -238,13 +239,14 @@ class GoodsReceiptsService {
           location_id,
           total_weight,
           description || null,
+          created_by || null,
         ],
       );
       for (let i = 0; i < details.length; i++) {
         const item = details[i];
         const gr_detail_id = `${gr_id}-${String(i + 1).padStart(2, "0")}`;
         await client.query(
-          `INSERT INTO goods_receipt_detail(gr_detail_id, gr_id, po_id, po_detail_id, product_id, qty, ball_qty, qty_per_ball, unit_id, received_weight) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          `INSERT INTO goods_receipt_detail(gr_detail_id, gr_id, po_id, po_detail_id, product_id, qty, ball_qty, qty_per_ball, unit_id, received_weight, created_by, created_at) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())`,
           [
             gr_detail_id,
             gr_id,
@@ -256,6 +258,7 @@ class GoodsReceiptsService {
             item.qty_per_ball || null,
             item.unit_id,
             item.received_weight,
+            created_by || null,
           ],
         );
         // perhitungan base unit qty untuk INT = ball qty * qty per ball * conversion factor, untuk JNJ = qty
@@ -397,7 +400,15 @@ class GoodsReceiptsService {
 
   async editGoodsReceiptById(
     gr_id,
-    { gr_date, supplier_id, location_id, total_weight, description, details },
+    {
+      gr_date,
+      supplier_id,
+      location_id,
+      total_weight,
+      description,
+      details,
+      changed_by,
+    },
   ) {
     const client = await this._pool.connect();
     try {
@@ -411,14 +422,14 @@ class GoodsReceiptsService {
       }
       await this._validateGRDateAgainstPO(client, gr_date, details);
       await client.query(
-        `UPDATE goods_receipt_header SET gr_date=$1, supplier_id=$2, location_id=$3, total_weight=$4, description=$5
-           WHERE gr_id=$6`,
+        `UPDATE goods_receipt_header SET gr_date=$1, supplier_id=$2, location_id=$3, total_weight=$4, description=$5, updated_at = NOW(), changed_by = $6 WHERE gr_id = $7`,
         [
           gr_date,
           supplier_id,
           location_id,
           total_weight,
           description || null,
+          changed_by || null,
           gr_id,
         ],
       );
@@ -501,8 +512,8 @@ class GoodsReceiptsService {
         const gr_detail_id = generateID(lastDetailId, gr_id);
         lastDetailId = gr_detail_id; // lanjut penomoran berikutnya di iterasi selanjutnya
         await client.query(
-          `INSERT INTO goods_receipt_detail(gr_detail_id, gr_id, po_id, po_detail_id, product_id, qty, ball_qty, qty_per_ball, unit_id, received_weight)
-             VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          `INSERT INTO goods_receipt_detail(gr_detail_id, gr_id, po_id, po_detail_id, product_id, qty, ball_qty, qty_per_ball, unit_id, received_weight, created_by, created_at)
+             VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())`,
           [
             gr_detail_id,
             gr_id,
@@ -514,6 +525,7 @@ class GoodsReceiptsService {
             item.qty_per_ball || null,
             item.unit_id,
             item.received_weight,
+            changed_by || null,
           ],
         );
         if (item.po_id) {
@@ -541,7 +553,7 @@ class GoodsReceiptsService {
   }
 
   // blokir karena IV, dan blokir karena DO
-  async deleteGoodsReceipt(gr_id) {
+  async deleteGoodsReceipt(gr_id, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -607,6 +619,12 @@ class GoodsReceiptsService {
       if (result.rowCount === 0) {
         throw new NotFoundError("Data tidak ditemukan");
       }
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Goods Receipt", gr_id, deleted_by || "unknown"],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

@@ -12,12 +12,14 @@ class SalesOrderHandler {
   }
   async postSalesOrderHandler(request, h) {
     await this._validator.validatePostSalesOrderPayload(request.payload);
-    const { cust_id, so_date, description, details } = request.payload;
+    const { cust_id, so_date, description, details, created_by } =
+      request.payload;
     const so_id = await this._salesOrdersService.addSalesOrder({
       cust_id,
       so_date,
       description,
       details,
+      created_by,
     });
     const response = h.response({
       status: "success",
@@ -57,12 +59,14 @@ class SalesOrderHandler {
   async putSalesOrderByIdHandler(request) {
     await this._validator.validatePutSalesOrderPayload(request.payload);
     const { so_id } = request.params;
-    const { cust_id, so_date, description, details } = request.payload;
+    const { cust_id, so_date, description, details, changed_by } =
+      request.payload;
     await this._salesOrdersService.editSalesOrderById(so_id, {
       cust_id,
       so_date,
       description,
       details,
+      changed_by,
     });
     return {
       status: "success",
@@ -71,7 +75,8 @@ class SalesOrderHandler {
   }
   async deleteSalesOrderByIdHandler(request) {
     const { so_id } = request.params;
-    await this._salesOrdersService.deleteSalesOrderById(so_id);
+    const { deleted_by } = request.query;
+    await this._salesOrdersService.deleteSalesOrderById(so_id, deleted_by);
     return {
       status: "success",
       message: "Data berhasil dihapus",

@@ -36,7 +36,7 @@ class CustomersService {
     }
   }
 
-  async addCustomer({ cust_name, phone, email, address }) {
+  async addCustomer({ cust_name, phone, email, address, created_by }) {
     await this.verifyNewCustomer(cust_name);
     const queryGetLastId = {
       text: `SELECT cust_id FROM customer ORDER BY cust_id DESC LIMIT 1`,
@@ -46,8 +46,16 @@ class CustomersService {
     const cust_id = generateID(lastID, "CUS");
 
     const query = {
-      text: "INSERT INTO customer (cust_id, cust_name, phone, email, address, status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING cust_id",
-      values: [cust_id, cust_name, phone, email, address, true],
+      text: "INSERT INTO customer (cust_id, cust_name, phone, email, address, status,created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING cust_id",
+      values: [
+        cust_id,
+        cust_name,
+        phone,
+        email,
+        address,
+        true,
+        created_by || null,
+      ],
     };
     const result = await this._pool.query(query);
     if (!result.rows[0].cust_id) {
@@ -127,11 +135,11 @@ class CustomersService {
   }
 
   async editCustomerById(cust_id, payload) {
-    const { cust_name, phone, email, address } = payload;
+    const { cust_name, phone, email, address, changed_by } = payload;
     await this.verifyUpdatedNewName(cust_id, cust_name);
     const query = {
-      text: "UPDATE customer SET cust_name = $1, phone = $2, email = $3, address = $4 WHERE cust_id = $5 RETURNING cust_id",
-      values: [cust_name, phone, email, address, cust_id],
+      text: "UPDATE customer SET cust_name = $1, phone = $2, email = $3, address = $4, updated_at = NOW(), changed_by = $5 WHERE cust_id = $6 RETURNING cust_id",
+      values: [cust_name, phone, email, address, changed_by || null, cust_id],
     };
     const result = await this._pool.query(query);
     if (!result.rowCount) {

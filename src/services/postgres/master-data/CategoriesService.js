@@ -34,7 +34,7 @@ class CategoriesService {
     }
   }
 
-  async addCategory({ category_name }) {
+  async addCategory({ category_name, created_by }) {
     await this.verifyNewName(category_name);
     const queryGetLastId = {
       text: `SELECT category_id FROM category ORDER BY category_id DESC LIMIT 1`,
@@ -46,8 +46,8 @@ class CategoriesService {
     const category_id = generateID(lastID, "CAT");
 
     const query = {
-      text: "INSERT INTO category (category_id, category_name) VALUES($1, $2) RETURNING category_id",
-      values: [category_id, category_name],
+      text: "INSERT INTO category (category_id, category_name, created_by) VALUES($1, $2, $3) RETURNING category_id",
+      values: [category_id, category_name, created_by || null],
     };
     const result = await this._pool.query(query);
     if (!result.rows[0].category_id) {
@@ -82,11 +82,11 @@ class CategoriesService {
     return result.rows[0];
   }
 
-  async editCategoryById(category_id, { category_name }) {
+  async editCategoryById(category_id, { category_name, changed_by }) {
     await this.verifyUpdatedNewName(category_id, category_name);
     const query = {
-      text: "UPDATE category SET category_name = $1 WHERE category_id = $2 RETURNING *",
-      values: [category_name, category_id],
+      text: "UPDATE category SET category_name = $1, updated_at = NOW(), changed_by = $2 WHERE category_id = $3 RETURNING *",
+      values: [category_name, changed_by || null, category_id],
     };
     const result = await this._pool.query(query);
     if (!result.rowCount) {

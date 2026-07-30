@@ -9,13 +9,15 @@ class FreightsHandler {
   }
   async postFreightHandler(request, h) {
     await this._validator.validatePostFreightsPayload(request.payload);
-    const { iv_id, supplier_id, date, total, description } = request.payload;
+    const { iv_id, supplier_id, date, total, description, created_by } =
+      request.payload;
     const freight_id = await this._freightsService.addFreight({
       iv_id,
       supplier_id,
       date,
       total,
       description,
+      created_by,
     });
     const response = h.response({
       status: "success",

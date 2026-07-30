@@ -4,6 +4,7 @@ const PostDeliveryOrderPayloadSchema = Joi.object({
   do_date: Joi.date().required(),
   location_id: Joi.string().required(),
   description: Joi.string().max(200).trim().allow("", null),
+  created_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({
@@ -21,6 +22,7 @@ const PutDeliveryOrderPayloadSchema = Joi.object({
   do_date: Joi.date().required(),
   location_id: Joi.string().required(),
   description: Joi.string().max(200).trim().allow("", null),
+  changed_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({

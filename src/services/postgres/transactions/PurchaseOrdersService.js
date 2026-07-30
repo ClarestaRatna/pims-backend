@@ -131,6 +131,7 @@ class PurchaseOrdersService {
     discount,
     grand_total,
     details,
+    created_by,
   }) {
     try {
       const date = new Date(po_date);
@@ -150,8 +151,8 @@ class PurchaseOrdersService {
         await client.query("BEGIN");
         await this._validatePOItemsAndMOQ(client, supplier_id, details);
         await client.query(
-          `INSERT INTO purchase_order_header(po_id, po_date, supplier_id, payment_type, expected_arrival_date, status, total_weight, include_tax, tax_value, total, discount, grand_total)
-         VALUES($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9, $10, $11)`,
+          `INSERT INTO purchase_order_header(po_id, po_date, supplier_id, payment_type, expected_arrival_date, status, total_weight, include_tax, tax_value, total, discount, grand_total, created_by)
+         VALUES($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9, $10, $11, $12)`,
           [
             po_id,
             po_date,
@@ -164,14 +165,15 @@ class PurchaseOrdersService {
             total,
             discount,
             grand_total,
+            created_by || null,
           ],
         );
         for (let i = 0; i < details.length; i++) {
           const item = details[i];
           const po_detail_id = `${po_id}-${String(i + 1).padStart(2, "0")}`;
           await client.query(
-            `INSERT INTO purchase_order_detail(po_detail_id, po_id, pr_id, product_id, order_qty, unit_id, base_unit_qty, received_qty, item_weight, price, subtotal, description)
-           VALUES($1, $2, $3, $4, $5, $6, $7, 0, $8, $9, $10, $11)`,
+            `INSERT INTO purchase_order_detail(po_detail_id, po_id, pr_id, product_id, order_qty, unit_id, base_unit_qty, received_qty, item_weight, price, subtotal, description, created_by, created_at)
+           VALUES($1, $2, $3, $4, $5, $6, $7, 0, $8, $9, $10, $11, $12, NOW())`,
             [
               po_detail_id,
               po_id,
@@ -184,6 +186,7 @@ class PurchaseOrdersService {
               item.price,
               item.subtotal,
               item.description || null,
+              created_by || null,
             ],
           );
 
@@ -331,6 +334,7 @@ class PurchaseOrdersService {
       discount,
       grand_total,
       details,
+      changed_by,
     },
   ) {
     const client = await this._pool.connect();
@@ -368,9 +372,9 @@ class PurchaseOrdersService {
         }
       }
       await client.query(
-        `UPDATE purchase_order_header SET po_date=$1, supplier_id=$2, payment_type=$3,
-         expected_arrival_date=$4, total_weight=$5, include_tax=$6, tax_value=$7,
-         total=$8, discount=$9, grand_total=$10 WHERE po_id=$11`,
+        `UPDATE purchase_order_header SET po_date = $1, supplier_id = $2, payment_type = $3,
+         expected_arrival_date = $4, total_weight = $5, include_tax = $6, tax_value = $7,
+         total = $8, discount = $9, grand_total = $10, updated_at = NOW(), changed_by = $11 WHERE po_id = $12`,
         [
           po_date,
           supplier_id,
@@ -382,6 +386,7 @@ class PurchaseOrdersService {
           total,
           discount,
           grand_total,
+          changed_by || null,
           po_id,
         ],
       );
@@ -393,8 +398,8 @@ class PurchaseOrdersService {
         const po_detail_id = `${po_id}-${String(i + 1).padStart(2, "0")}`;
         const oldReceivedQty = oldReceivedQtyMap[item.product_id] || 0;
         await client.query(
-          `INSERT INTO purchase_order_detail(po_detail_id, po_id, pr_id, product_id, order_qty, unit_id, base_unit_qty, received_qty, item_weight, price, subtotal, description)
-           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+          `INSERT INTO purchase_order_detail(po_detail_id, po_id, pr_id, product_id, order_qty, unit_id, base_unit_qty, received_qty, item_weight, price, subtotal, description, created_by, created_at)
+           VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())`,
           [
             po_detail_id,
             po_id,
@@ -408,6 +413,7 @@ class PurchaseOrdersService {
             item.price,
             item.subtotal,
             item.description || null,
+            changed_by || null,
           ],
         );
         if (item.pr_id) {
@@ -472,7 +478,7 @@ class PurchaseOrdersService {
     }
   }
   // tidak bisa hapus PO yang sudah completed/partially received, fulfilled_qty PR terkait ikut di-rollback.
-  async deletePurchaseOrder(po_id) {
+  async deletePurchaseOrder(po_id, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -517,6 +523,12 @@ class PurchaseOrdersService {
       if (result.rowCount === 0) {
         throw new NotFoundError("Data tidak ditemukan");
       }
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Purchase Order", po_id, deleted_by || "unknown"],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

@@ -67,7 +67,8 @@ class StockAdjustmentsHandler {
   }
   async deleteStockAdjustmentByIdHandler(request) {
     const { adj_id } = request.params;
-    await this._service.deleteStockAdjustmentById(adj_id);
+    const { deleted_by } = request.query;
+    await this._service.deleteStockAdjustmentById(adj_id, deleted_by);
     return {
       status: "success",
       message: "Data berhasil dihapus",

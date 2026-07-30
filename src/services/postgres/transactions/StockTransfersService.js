@@ -86,6 +86,7 @@ class StockTransfersService {
     to_loc_id,
     description,
     details,
+    created_by,
   }) {
     const date = new Date(transfer_date);
     const month = convertedMonth(date.getMonth() + 1);
@@ -113,7 +114,7 @@ class StockTransfersService {
       await this._validateDetails(client, do_id, details);
 
       const queryHeader = {
-        text: "INSERT INTO stock_transfer_header(st_id, do_id, transfer_date, from_loc_id, to_loc_id, description) VALUES($1, $2, $3, $4, $5, $6)",
+        text: "INSERT INTO stock_transfer_header(st_id, do_id, transfer_date, from_loc_id, to_loc_id, description, created_by) VALUES($1, $2, $3, $4, $5, $6, $7)",
         values: [
           st_id,
           do_id,
@@ -121,12 +122,13 @@ class StockTransfersService {
           from_loc_id,
           to_loc_id,
           description || null,
+          created_by || null,
         ],
       };
       await client.query(queryHeader);
 
       const queryDetail = {
-        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id, do_detail_id) VALUES($1, $2, $3, $4, $5)",
+        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id, do_detail_id, created_by, created_at) VALUES($1, $2, $3, $4, $5, $6, NOW())",
       };
       for (const item of details) {
         await client.query(queryDetail, [
@@ -135,6 +137,7 @@ class StockTransfersService {
           item.qty,
           item.unit_id,
           item.do_detail_id,
+          created_by || null,
         ]);
       }
       await client.query("COMMIT");
@@ -224,7 +227,7 @@ class StockTransfersService {
 
   async editStockTransferById(
     st_id,
-    { transfer_date, from_loc_id, to_loc_id, description, details },
+    { transfer_date, from_loc_id, to_loc_id, description, details, changed_by },
   ) {
     const client = await this._pool.connect();
     try {
@@ -244,12 +247,13 @@ class StockTransfersService {
       await this._validateDetails(client, do_id, details, st_id);
 
       const queryHeader = {
-        text: "UPDATE stock_transfer_header SET transfer_date = $1, from_loc_id = $2, to_loc_id = $3, description = $4 WHERE st_id = $5",
+        text: "UPDATE stock_transfer_header SET transfer_date = $1, from_loc_id = $2, to_loc_id = $3, description = $4, updated_at = NOW(), changed_by = $5 WHERE st_id = $6",
         values: [
           transfer_date,
           from_loc_id,
           to_loc_id,
           description || null,
+          changed_by || null,
           st_id,
         ],
       };
@@ -262,7 +266,7 @@ class StockTransfersService {
       await client.query(queryDelete);
 
       const queryDetail = {
-        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id, do_detail_id) VALUES($1, $2, $3, $4, $5)",
+        text: "INSERT INTO stock_transfer_detail(st_id, product_id, qty, unit_id, do_detail_id, created_by, created_at) VALUES($1, $2, $3, $4, $5, $6, NOW())",
       };
       for (const item of details) {
         await client.query(queryDetail, [
@@ -271,6 +275,7 @@ class StockTransfersService {
           item.qty,
           item.unit_id,
           item.do_detail_id,
+          changed_by || null,
         ]);
       }
       await client.query("COMMIT");
@@ -283,7 +288,7 @@ class StockTransfersService {
     }
   }
   // sisa qty DO otomatis terhitung ulang karena getDOAvailableItemsForST baca langsung stock_transfer_detail
-  async deleteStockTransferById(st_id) {
+  async deleteStockTransferById(st_id, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -295,6 +300,12 @@ class StockTransfersService {
       if (result.rowCount === 0) {
         throw new NotFoundError("Data tidak ditemukan");
       }
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Stock Transfer", st_id, deleted_by || "unknown"],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

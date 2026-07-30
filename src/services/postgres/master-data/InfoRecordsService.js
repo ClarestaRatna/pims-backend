@@ -13,6 +13,7 @@ class InfoRecordsService {
     supplier_product_code,
     supplier_product_name,
     status,
+    created_by,
   }) {
     try {
       // cek ketersediaan info record dengan duplikasi pasangan product & supplier
@@ -37,7 +38,7 @@ class InfoRecordsService {
       const info_record_id = generateID(lastID, "MIF");
 
       const query = {
-        text: "INSERT INTO material_info_record (info_record_id, supplier_id, product_id, supplier_product_code, supplier_product_name,status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING info_record_id",
+        text: "INSERT INTO material_info_record (info_record_id, supplier_id, product_id, supplier_product_code, supplier_product_name,status,created_by) VALUES ($1, $2, $3, $4, $5, $6,$7) RETURNING info_record_id",
         values: [
           info_record_id,
           supplier_id,
@@ -45,6 +46,7 @@ class InfoRecordsService {
           supplier_product_code,
           supplier_product_name,
           true,
+          created_by || null,
         ],
       };
       const result = await this._pool.query(query);
@@ -147,7 +149,7 @@ class InfoRecordsService {
 
   async editInfoRecordById(
     info_record_id,
-    { supplier_product_code, supplier_product_name },
+    { supplier_product_code, supplier_product_name, changed_by },
   ) {
     const checkQuery = {
       text: `
@@ -171,8 +173,13 @@ class InfoRecordsService {
       );
     }
     const query = {
-      text: "UPDATE material_info_record SET supplier_product_code = $1, supplier_product_name = $2 WHERE info_record_id = $3 RETURNING info_record_id",
-      values: [supplier_product_code, supplier_product_name, info_record_id],
+      text: "UPDATE material_info_record SET supplier_product_code = $1, supplier_product_name = $2, updated_at = NOW(), changed_by = $3 WHERE info_record_id = $4 RETURNING info_record_id",
+      values: [
+        supplier_product_code,
+        supplier_product_name,
+        changed_by || null,
+        info_record_id,
+      ],
     };
     const result = await this._pool.query(query);
     if (!result.rowCount) {

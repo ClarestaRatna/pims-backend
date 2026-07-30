@@ -69,9 +69,12 @@ class InvoiceVerificationsHandler {
   }
   async getGRItemsForIVHandler(request) {
     const { gr_id } = request.params;
+    const { deleted_by } = request.query;
     // ambil daftar item GR terpilih yang belum direferensikan IV, untuk referensi membuat IV mode GR
-    const items =
-      await this._invoiceVerificationsService.getGRItemsForIV(gr_id);
+    const items = await this._invoiceVerificationsService.getGRItemsForIV(
+      gr_id,
+      deleted_by,
+    );
     return {
       status: "success",
       data: {

@@ -10,13 +10,14 @@ class ConversionsHandler {
   async postConversionHandler(request, h) {
     await this._validator.validatePostConversionPayload(request.payload);
     const { product_id } = request.params;
-    const { unit_id, volume } = request.payload;
+    const { unit_id, volume, created_by } = request.payload;
     // mengecek apakah product_id benar-benar ada
     await this._productsService.getProductById(product_id);
     const conversion_id = await this._conversionsService.addConversion({
       product_id,
       unit_id,
       volume,
+      created_by,
     });
     const response = h.response({
       status: "success",
@@ -44,11 +45,12 @@ class ConversionsHandler {
   async putConversionByIdHandler(request) {
     await this._validator.validatePutConversionPayload(request.payload);
     const { product_id, conversion_id } = request.params;
-    const { unit_id, volume } = request.payload;
+    const { unit_id, volume, changed_by } = request.payload;
     await this._productsService.getProductById(product_id);
     await this._conversionsService.updateConversion(conversion_id, {
       unit_id,
       volume,
+      changed_by,
     });
     return {
       status: "success",

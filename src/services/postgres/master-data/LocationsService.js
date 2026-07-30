@@ -34,7 +34,13 @@ class LocationsService {
     }
   }
 
-  async addLocations({ location_name, address, contact_person, phone }) {
+  async addLocations({
+    location_name,
+    address,
+    contact_person,
+    phone,
+    created_by,
+  }) {
     await this.verifyNewName(location_name);
     const queryGetLastId = {
       text: `SELECT location_id FROM location ORDER BY location_id DESC LIMIT 1`,
@@ -46,7 +52,7 @@ class LocationsService {
     const location_id = generateID(lastID, "LOC");
 
     const query = {
-      text: "INSERT INTO location (location_id, location_name, address, contact_person, phone, status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING location_id",
+      text: "INSERT INTO location (location_id, location_name, address, contact_person, phone, status,created_by) VALUES ($1, $2, $3, $4, $5, $6,$7) RETURNING location_id",
       values: [
         location_id,
         location_name,
@@ -54,6 +60,7 @@ class LocationsService {
         contact_person,
         phone,
         true,
+        created_by || null,
       ],
     };
     const result = await this._pool.query(query);
@@ -211,11 +218,19 @@ class LocationsService {
   }
 
   async editLocationById(location_id, payload) {
-    const { location_name, address, contact_person, phone } = payload;
+    const { location_name, address, contact_person, phone, changed_by } =
+      payload;
     await this.verifyUpdatedNewName(location_id, location_name);
     const query = {
-      text: "UPDATE location SET location_name = $1, address = $2, contact_person = $3, phone = $4 WHERE location_id = $5 RETURNING location_id",
-      values: [location_name, address, contact_person, phone, location_id],
+      text: "UPDATE location SET location_name = $1, address = $2, contact_person = $3, phone = $4, updated_at = NOW(), changed_by = $5 WHERE location_id = $6 RETURNING location_id",
+      values: [
+        location_name,
+        address,
+        contact_person,
+        phone,
+        changed_by || null,
+        location_id,
+      ],
     };
     const result = await this._pool.query(query);
     if (!result.rowCount) {

@@ -8,7 +8,7 @@ class ConversionsService {
     this._pool = new Pool();
   }
 
-  async addConversion({ product_id, unit_id, volume }) {
+  async addConversion({ product_id, unit_id, volume, created_by }) {
     const queryGetLastId = {
       text: `SELECT conversion_id FROM unit_conversion ORDER BY conversion_id DESC LIMIT 1`,
     };
@@ -20,8 +20,14 @@ class ConversionsService {
 
     try {
       const query = {
-        text: "INSERT INTO unit_conversion (conversion_id, product_id, unit_id, volume) VALUES($1, $2, $3, $4) RETURNING conversion_id",
-        values: [conversion_id, product_id, unit_id, volume],
+        text: "INSERT INTO unit_conversion (conversion_id, product_id, unit_id, volume,created_by) VALUES($1, $2, $3, $4,$5) RETURNING conversion_id",
+        values: [
+          conversion_id,
+          product_id,
+          unit_id,
+          volume,
+          created_by || null,
+        ],
       };
       const result = await this._pool.query(query);
       if (!result.rows[0].conversion_id) {
@@ -62,7 +68,7 @@ class ConversionsService {
     return result.rows;
   }
 
-  async updateConversion(conversion_id, { unit_id, volume }) {
+  async updateConversion(conversion_id, { unit_id, volume, changed_by }) {
     const checkQuery = {
       text: `
       SELECT uc.product_id, uc.unit_id, (
@@ -91,8 +97,8 @@ class ConversionsService {
     }
     try {
       const query = {
-        text: "UPDATE unit_conversion SET unit_id = $1, volume = $2 WHERE conversion_id = $3 RETURNING conversion_id",
-        values: [unit_id, volume, conversion_id],
+        text: "UPDATE unit_conversion SET unit_id = $1, volume = $2, updated_at = NOW(), changed_by = $3 WHERE conversion_id = $4 RETURNING conversion_id",
+        values: [unit_id, volume, changed_by || null, conversion_id],
       };
       const result = await this._pool.query(query);
       if (!result.rowCount) {

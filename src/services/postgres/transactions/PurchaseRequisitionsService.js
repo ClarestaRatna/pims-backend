@@ -10,7 +10,7 @@ class PurchaseRequisitionsService {
   constructor() {
     this._pool = new Pool();
   }
-  async addRequisition({ request_date, details }) {
+  async addRequisition({ request_date, details, created_by }) {
     const date = new Date(request_date);
     const month = convertedMonth(date.getMonth() + 1);
     const year = date.getFullYear();
@@ -25,12 +25,12 @@ class PurchaseRequisitionsService {
     try {
       await client.query("BEGIN");
       const queryHeader = {
-        text: "INSERT INTO purchase_requisition_header(pr_id, request_date, status) VALUES($1, $2, $3) RETURNING pr_id",
-        values: [pr_id, request_date, "pending"],
+        text: "INSERT INTO purchase_requisition_header(pr_id, request_date, status, created_by) VALUES($1, $2, $3,$4) RETURNING pr_id",
+        values: [pr_id, request_date, "pending", created_by || null],
       };
       await client.query(queryHeader);
 
-      const queryDetail = `INSERT INTO purchase_requisition_detail(pr_id, product_id, required_date, qty_requested, fulfilled_qty, unit_id, description, status, received_date) VALUES ($1, $2, $3, $4, 0, $5, $6, 'pending', NULL)`;
+      const queryDetail = `INSERT INTO purchase_requisition_detail(pr_id, product_id, required_date, qty_requested, fulfilled_qty, unit_id, description, status, received_date, created_by, created_at) VALUES ($1, $2, $3, $4, 0, $5, $6, 'pending', NULL, $7, NOW())`;
       for (const item of details) {
         await client.query(queryDetail, [
           pr_id,
@@ -39,6 +39,7 @@ class PurchaseRequisitionsService {
           item.qty_requested,
           item.unit_id,
           item.description,
+          created_by || null,
         ]);
       }
       await client.query("COMMIT");
@@ -125,7 +126,7 @@ class PurchaseRequisitionsService {
     return result.rows[0];
   }
 
-  async editRequisitionById(pr_id, { request_date, details }) {
+  async editRequisitionById(pr_id, { request_date, details, changed_by }) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -146,8 +147,8 @@ class PurchaseRequisitionsService {
       }
 
       const queryHeader = {
-        text: "UPDATE purchase_requisition_header SET request_date = $1, status = 'pending' WHERE pr_id = $2",
-        values: [request_date, pr_id],
+        text: "UPDATE purchase_requisition_header SET request_date = $1, status = 'pending', updated_at = NOW(), changed_by = $2 WHERE pr_id = $3",
+        values: [request_date, changed_by || null, pr_id],
       };
       await client.query(queryHeader);
 
@@ -159,7 +160,7 @@ class PurchaseRequisitionsService {
       await client.query(queryDeleteDetail);
 
       // masukkan detail baru
-      const queryDetail = `INSERT INTO purchase_requisition_detail(pr_id, product_id, required_date, qty_requested, fulfilled_qty, unit_id, description, status, received_date) VALUES ($1, $2, $3, $4, 0, $5, $6, 'pending', NULL)`;
+      const queryDetail = `INSERT INTO purchase_requisition_detail(pr_id, product_id, required_date, qty_requested, fulfilled_qty, unit_id, description, status, received_date, created_by, created_at) VALUES ($1, $2, $3, $4, 0, $5, $6, 'pending', NULL, $7, NOW())`;
       for (const item of details) {
         await client.query(queryDetail, [
           pr_id,
@@ -168,6 +169,7 @@ class PurchaseRequisitionsService {
           item.qty_requested,
           item.unit_id,
           item.description,
+          changed_by || null,
         ]);
       }
       await client.query("COMMIT");
@@ -196,7 +198,7 @@ class PurchaseRequisitionsService {
     return newHeaderStatus;
   }
 
-  async deleteRequisitionById(pr_id) {
+  async deleteRequisitionById(pr_i, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -227,6 +229,12 @@ class PurchaseRequisitionsService {
       if (result.rowCount === 0) {
         throw new NotFoundError("Data tidak ditemukan");
       }
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Purchase Requisition", pr_id, deleted_by || "unknown"],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

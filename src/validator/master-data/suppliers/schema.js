@@ -15,6 +15,7 @@ const PostSupplierPayloadSchema = Joi.object({
   purchase_moq: Joi.number().positive().precision(2).allow(null, ""),
   lead_time_days: Joi.number().min(0).integer().allow(null, ""),
   status: Joi.boolean().default(true).required(),
+  created_by: Joi.string().trim().allow(null, ""),
 }).options({ convert: true });
 const PutSupplierPayloadSchema = Joi.object({
   supplier_name: Joi.string().min(1).max(50).trim().required(),
@@ -30,6 +31,7 @@ const PutSupplierPayloadSchema = Joi.object({
   country: Joi.string().max(60).trim().allow(null, ""),
   purchase_moq: Joi.number().positive().precision(2).allow(null, ""),
   lead_time_days: Joi.number().min(0).integer().allow(null, ""),
+  changed_by: Joi.string().trim().allow(null, ""),
 }).options({ convert: true });
 
 module.exports = { PostSupplierPayloadSchema, PutSupplierPayloadSchema };

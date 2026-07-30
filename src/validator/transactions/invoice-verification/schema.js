@@ -14,6 +14,7 @@ const PostInvoiceVerificationsPayloadSchema = Joi.object({
   subtotal_invoice: Joi.number().precision(2).required(),
   freight_id: Joi.string().allow(null, ""),
   freight_note: Joi.string().allow("", null).optional(),
+  created_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({

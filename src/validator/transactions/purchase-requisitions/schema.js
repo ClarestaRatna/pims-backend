@@ -2,6 +2,7 @@ const Joi = require("joi");
 
 const PostRequisitionPayloadSchema = Joi.object({
   request_date: Joi.date().required(),
+  created_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({
@@ -18,6 +19,7 @@ const PostRequisitionPayloadSchema = Joi.object({
 });
 const PutRequisitionPayloadSchema = Joi.object({
   request_date: Joi.date().required(),
+  changed_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({

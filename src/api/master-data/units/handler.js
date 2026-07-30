@@ -9,8 +9,8 @@ class UnitsHandler {
   }
   async postUnitHandler(request, h) {
     await this._validator.validatePostUnitPayload(request.payload);
-    const { unit_name } = request.payload;
-    const unit_id = await this._service.addUnit({ unit_name });
+    const { unit_name, created_by } = request.payload;
+    const unit_id = await this._service.addUnit({ unit_name, created_by });
     const response = h.response({
       status: "success",
       message: "Unit berhasil ditambahkan",
@@ -45,8 +45,11 @@ class UnitsHandler {
   async putUnitByIdHandler(request, h) {
     await this._validator.validatePutUnitPayload(request.payload);
     const { unit_id } = request.params;
-    const { unit_name } = request.payload;
-    const unit = await this._service.editUnitById(unit_id, { unit_name });
+    const { unit_name, changed_by } = request.payload;
+    const unit = await this._service.editUnitById(unit_id, {
+      unit_name,
+      changed_by,
+    });
     return {
       status: "success",
       message: "Unit berhasil diperbarui",

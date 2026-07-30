@@ -16,10 +16,11 @@ class PurchaseRequisitionsHandler {
   }
   async postPurchaseRequisitionHandler(request, h) {
     await this._validator.validatePostRequisitionPayload(request.payload);
-    const { request_date, details } = request.payload;
+    const { request_date, details, created_by } = request.payload;
     const pr_id = await this._purchaseRequisitionsService.addRequisition({
       request_date,
       details,
+      created_by,
     });
     const response = h.response({
       status: "success",
@@ -59,10 +60,11 @@ class PurchaseRequisitionsHandler {
   async putPurchaseRequisitionByIdHandler(request, h) {
     await this._validator.validatePutRequisitionPayload(request.payload);
     const { pr_id } = request.params;
-    const { request_date, details } = request.payload;
+    const { request_date, details, changed_by } = request.payload;
     await this._purchaseRequisitionsService.editRequisitionById(pr_id, {
       request_date,
       details,
+      changed_by,
     });
     return {
       status: "success",
@@ -71,7 +73,11 @@ class PurchaseRequisitionsHandler {
   }
   async deletePurchaseRequisitionByIdHandler(request, h) {
     const { pr_id } = request.params;
-    await this._purchaseRequisitionsService.deleteRequisitionById(pr_id);
+    const { deleted_by } = request.query;
+    await this._purchaseRequisitionsService.deleteRequisitionById(
+      pr_id,
+      deleted_by,
+    );
     return {
       status: "success",
       message: "Data berhasil dihapus",

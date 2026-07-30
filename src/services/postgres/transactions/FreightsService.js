@@ -9,7 +9,14 @@ class FreightsService {
     this._pool = new Pool();
   }
 
-  async addFreight({ iv_id, supplier_id, date, total, description }) {
+  async addFreight({
+    iv_id,
+    supplier_id,
+    date,
+    total,
+    description,
+    created_by,
+  }) {
     const dateObj = new Date(date);
     const month = convertedMonth(dateObj.getMonth() + 1);
     const year = dateObj.getFullYear();
@@ -26,14 +33,21 @@ class FreightsService {
       await client.query("BEGIN");
 
       const queryHeader = {
-        text: "INSERT INTO freight_header(freight_id, supplier_id, date, total, iv_id) VALUES($1, $2, $3, $4, $5)",
-        values: [freight_id, supplier_id, date, total, iv_id],
+        text: "INSERT INTO freight_header(freight_id, supplier_id, date, total, iv_id, created_by) VALUES($1, $2, $3, $4, $5, $6)",
+        values: [
+          freight_id,
+          supplier_id,
+          date,
+          total,
+          iv_id,
+          created_by || null,
+        ],
       };
       await client.query(queryHeader);
 
       const queryDetail = {
-        text: "INSERT INTO freight_detail(freight_id, description, subtotal) VALUES($1, $2, $3)",
-        values: [freight_id, description || null, total],
+        text: "INSERT INTO freight_detail(freight_id, description, subtotal, created_by, created_at) VALUES($1, $2, $3, $4, NOW())",
+        values: [freight_id, description || null, total, created_by || null],
       };
       await client.query(queryDetail);
       await client.query("COMMIT");

@@ -25,6 +25,7 @@ class StockTransferHandler {
       to_loc_id,
       description,
       details,
+      created_by,
     } = request.payload;
     const st_id = await this._stockTransfersService.addStockTransfer({
       do_id,
@@ -33,6 +34,7 @@ class StockTransferHandler {
       to_loc_id,
       description,
       details,
+      created_by,
     });
     const response = h.response({
       status: "success",
@@ -70,14 +72,21 @@ class StockTransferHandler {
   async putStockTransferByIdHandler(request) {
     await this._validator.validatePutStockTransferPayload(request.payload);
     const { st_id } = request.params;
-    const { transfer_date, from_loc_id, to_loc_id, description, details } =
-      request.payload;
+    const {
+      transfer_date,
+      from_loc_id,
+      to_loc_id,
+      description,
+      details,
+      changed_by,
+    } = request.payload;
     await this._stockTransfersService.editStockTransferById(st_id, {
       transfer_date,
       from_loc_id,
       to_loc_id,
       description,
       details,
+      changed_by,
     });
     return {
       status: "success",
@@ -86,7 +95,11 @@ class StockTransferHandler {
   }
   async deleteStockTransferByIdHandler(request) {
     const { st_id } = request.params;
-    await this._stockTransfersService.deleteStockTransferById(st_id);
+    const { deleted_by } = request.query;
+    await this._stockTransfersService.deleteStockTransferById(
+      st_id,
+      deleted_by,
+    );
     return {
       status: "success",
       message: "Data berhasil dihapus",

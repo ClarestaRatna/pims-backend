@@ -49,6 +49,7 @@ class SuppliersService {
     country,
     purchase_moq,
     lead_time_days,
+    created_by,
   }) {
     await this.verifyNewName(supplier_name);
     const queryGetLastId = {
@@ -61,7 +62,7 @@ class SuppliersService {
     const supplier_id = generateID(lastID, "SUPP");
 
     const query = {
-      text: "INSERT INTO supplier (supplier_id, supplier_name, contact_person, phone, company_number, email, address, beneficiary_bank, account_number, beneficiary_name, bank_address, country, purchase_moq, lead_time_days, status) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING supplier_id",
+      text: "INSERT INTO supplier (supplier_id, supplier_name, contact_person, phone, company_number, email, address, beneficiary_bank, account_number, beneficiary_name, bank_address, country, purchase_moq, lead_time_days, status,created_by) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,$16) RETURNING supplier_id",
       values: [
         supplier_id,
         supplier_name,
@@ -78,6 +79,7 @@ class SuppliersService {
         purchase_moq,
         0,
         true,
+        created_by || null,
       ],
     };
     const result = await this._pool.query(query);
@@ -209,10 +211,11 @@ class SuppliersService {
       bank_address,
       country,
       purchase_moq,
+      changed_by,
     } = payload;
     await this.verifyUpdatedNewName(supplier_id, supplier_name);
     const query = {
-      text: "UPDATE supplier SET supplier_name = $1, contact_person = $2, phone = $3, company_number = $4, email = $5, address = $6, beneficiary_bank = $7, account_number = $8, beneficiary_name = $9, bank_address = $10, country = $11, purchase_moq = $12 WHERE supplier_id = $13 RETURNING supplier_id",
+      text: "UPDATE supplier SET supplier_name = $1, contact_person = $2, phone = $3, company_number = $4, email = $5, address = $6, beneficiary_bank = $7, account_number = $8, beneficiary_name = $9, bank_address = $10, country = $11, purchase_moq = $12, updated_at = NOW(), changed_by = $13 WHERE supplier_id = $14 RETURNING supplier_id",
       values: [
         supplier_name,
         contact_person,
@@ -226,6 +229,7 @@ class SuppliersService {
         bank_address,
         country,
         purchase_moq,
+        changed_by || null,
         supplier_id,
       ],
     };

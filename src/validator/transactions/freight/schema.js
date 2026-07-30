@@ -6,6 +6,7 @@ const PostFreightPayloadSchema = Joi.object({
   date: Joi.date().required(),
   total: Joi.number().precision(2).allow(null, ""),
   description: Joi.string().max(200).trim().allow("", null),
+  created_by: Joi.string().trim().allow(null, ""),
 });
 
 module.exports = {

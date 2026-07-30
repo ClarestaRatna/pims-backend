@@ -6,6 +6,7 @@ const PostGoodsReceiptPayloadSchema = Joi.object({
   location_id: Joi.string().required(),
   total_weight: Joi.number().precision(2).required(),
   description: Joi.string().max(200).trim().allow("", null),
+  created_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({
@@ -28,6 +29,7 @@ const PutGoodsReceiptPayloadSchema = Joi.object({
   location_id: Joi.string().required(),
   total_weight: Joi.number().precision(2).required(),
   description: Joi.string().max(200).trim().allow("", null),
+  changed_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({

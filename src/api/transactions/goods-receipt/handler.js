@@ -71,7 +71,8 @@ class GoodsReceiptsHandler {
   }
   async deleteGoodsReceiptByIdHandler(request) {
     const { gr_id } = request.params;
-    await this._goodsReceiptsService.deleteGoodsReceipt(gr_id);
+    const { deleted_by } = request.query;
+    await this._goodsReceiptsService.deleteGoodsReceipt(gr_id, deleted_by);
     return {
       status: "success",
       message: "Data berhasil dihapus",

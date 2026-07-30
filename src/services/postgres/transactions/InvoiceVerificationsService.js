@@ -26,6 +26,7 @@ class InvoiceVerificationsService {
     freight_id,
     freight_note,
     details,
+    created_by,
   }) {
     const date = new Date(posting_date);
     const month = convertedMonth(date.getMonth() + 1);
@@ -45,8 +46,8 @@ class InvoiceVerificationsService {
       const queryHeader = {
         text: `INSERT INTO invoice_verification_header(
           iv_id, invoice_no, posting_date, supplier_id, total_invoice, rounding_value, total_freight,
-          description, include_tax, tax_value, discount, subtotal_invoice, freight_note
-        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+          description, include_tax, tax_value, discount, subtotal_invoice, freight_note, created_by
+        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         values: [
           iv_id,
           invoice_no,
@@ -61,6 +62,7 @@ class InvoiceVerificationsService {
           discount,
           subtotal_invoice,
           freight_note,
+          created_by || null,
         ],
       };
       await client.query(queryHeader);
@@ -83,9 +85,8 @@ class InvoiceVerificationsService {
       } else {
         const queryDetail = {
           text: `INSERT INTO invoice_verification_detail(
-          iv_detail_id, iv_id, gr_detail_id, gr_id, product_id, invoice_qty, qty, unit_id,
-          invoice_price, price, invoice_amount, amount
-        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+          iv_detail_id, iv_id, gr_detail_id, gr_id, product_id, invoice_qty, qty, unit_id, invoice_price, price, invoice_amount, amount, created_by, created_at
+        ) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW())`,
         };
         for (let i = 0; i < details.length; i++) {
           const item = details[i];
@@ -103,6 +104,7 @@ class InvoiceVerificationsService {
             typeof item.price === "number" ? item.price : null,
             item.invoice_amount,
             typeof item.amount === "number" ? item.amount : null,
+            created_by || null,
           ]);
         }
       }
@@ -200,7 +202,7 @@ class InvoiceVerificationsService {
     return result.rows[0];
   }
 
-  async deleteInvoiceVerificationById(iv_id) {
+  async deleteInvoiceVerificationById(iv_id, deleted_by) {
     const query = {
       text: "DELETE FROM invoice_verification_header WHERE iv_id = $1",
       values: [iv_id],
@@ -209,6 +211,11 @@ class InvoiceVerificationsService {
     if (result.rowCount === 0) {
       throw new NotFoundError("Data tidak ditemukan");
     }
+    // catat ke deletion_log untuk laporan Audit Trail
+    await client.query(
+      "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+      ["Invoice Verification", iv_id, deleted_by || "unknown"],
+    );
   }
 
   // item GR terpilih belum direferensikan IV,

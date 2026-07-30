@@ -62,7 +62,13 @@ class DeliveryOrdersService {
     }
   }
 
-  async addDeliveryOrder({ do_date, location_id, description, details }) {
+  async addDeliveryOrder({
+    do_date,
+    location_id,
+    description,
+    details,
+    created_by,
+  }) {
     try {
       const date = new Date(do_date);
       const month = convertedMonth(date.getMonth() + 1);
@@ -79,13 +85,19 @@ class DeliveryOrdersService {
       try {
         await client.query("BEGIN");
         const queryHeader = {
-          text: "INSERT INTO delivery_order_header(do_id, do_date, location_id, description) VALUES($1, $2, $3, $4)",
-          values: [do_id, do_date, location_id, description || null],
+          text: "INSERT INTO delivery_order_header(do_id, do_date, location_id, description, created_by) VALUES($1, $2, $3, $4, $5)",
+          values: [
+            do_id,
+            do_date,
+            location_id,
+            description || null,
+            created_by || null,
+          ],
         };
         await client.query(queryHeader);
         const queryDetail = {
-          text: `INSERT INTO delivery_order_detail(do_detail_id, do_id, so_id, product_id, qty, unit_id, total, gr_detail_id)
-             VALUES($1, $2, $3, $4, $5, $6, $7, $8)`,
+          text: `INSERT INTO delivery_order_detail(do_detail_id, do_id, so_id, product_id, qty, unit_id, total, gr_detail_id, created_by, created_at)
+             VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())`,
         };
         for (let i = 0; i < details.length; i++) {
           const item = details[i];
@@ -113,6 +125,7 @@ class DeliveryOrdersService {
             item.unit_id,
             total,
             item.gr_detail_id || null,
+            created_by || null,
           ]);
           if (item.so_id) {
             await this._updateSOOutstanding(
@@ -247,7 +260,7 @@ class DeliveryOrdersService {
 
   async editDeliveryOrderById(
     do_id,
-    { do_date, location_id, description, details },
+    { do_date, location_id, description, details, changed_by },
   ) {
     const client = await this._pool.connect();
     try {
@@ -262,8 +275,14 @@ class DeliveryOrdersService {
       }
 
       const queryHeader = {
-        text: "UPDATE delivery_order_header SET do_date = $1, location_id = $2, description = $3 WHERE do_id = $4",
-        values: [do_date, location_id, description || null, do_id],
+        text: "UPDATE delivery_order_header SET do_date = $1, location_id = $2, description = $3, updated_at = NOW(), changed_by = $4 WHERE do_id = $5",
+        values: [
+          do_date,
+          location_id,
+          description || null,
+          changed_by || null,
+          do_id,
+        ],
       };
       await client.query(queryHeader);
       // ambil detail lama beserta qty yang sudah ditarik Stock Transfer per produk
@@ -343,7 +362,7 @@ class DeliveryOrdersService {
 
       // insert ulang baris yang tidak terkunci (baris terkunci sengaja tidak disentuh)
       const queryDetail = {
-        text: "INSERT INTO delivery_order_detail(do_detail_id, do_id, so_id, product_id, qty, unit_id, total, gr_detail_id) VALUES($1, $2, $3, $4, $5, $6, $7, $8)",
+        text: "INSERT INTO delivery_order_detail(do_detail_id, do_id, so_id, product_id, qty, unit_id, total, gr_detail_id, created_by, created_at) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())",
       };
       for (const item of details) {
         if (lockedIds.includes(item.product_id)) continue;
@@ -372,6 +391,7 @@ class DeliveryOrdersService {
           item.unit_id,
           total,
           item.gr_detail_id || null,
+          changed_by || null,
         ]);
         if (item.so_id) {
           await this._updateSOOutstanding(
@@ -393,7 +413,7 @@ class DeliveryOrdersService {
     }
   }
 
-  async deleteDeliveryOrderById(do_id) {
+  async deleteDeliveryOrderById(do_id, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -447,6 +467,11 @@ class DeliveryOrdersService {
       );
       if (result.rowCount === 0)
         throw new NotFoundError("Data tidak ditemukan");
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Delivery Order", do_id, deleted_by || "unknown"],
+      );
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

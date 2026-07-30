@@ -36,7 +36,7 @@ class SalesOrderService {
     return parseFloat(order_qty) * parseFloat(volume);
   }
 
-  async addSalesOrder({ cust_id, so_date, description, details }) {
+  async addSalesOrder({ cust_id, so_date, description, detail, created_by }) {
     // cek duplikat produk dalam satu SO
     const productIds = details.map((item) => item.product_id);
     if (productIds.length !== new Set(productIds).size) {
@@ -58,12 +58,19 @@ class SalesOrderService {
     try {
       await client.query("BEGIN");
       const queryHeader = {
-        text: "INSERT INTO sales_order_header(so_id, cust_id, so_date, status, description) VALUES($1, $2, $3, $4, $5) RETURNING so_id",
-        values: [so_id, cust_id, so_date, "pending", description || null],
+        text: "INSERT INTO sales_order_header(so_id, cust_id, so_date, status, description, created_by) VALUES($1, $2, $3, $4, $5, $6) RETURNING so_id",
+        values: [
+          so_id,
+          cust_id,
+          so_date,
+          "pending",
+          description || null,
+          created_by || null,
+        ],
       };
       await client.query(queryHeader);
 
-      const queryDetail = `INSERT INTO sales_order_detail(so_id, product_id, order_qty, unit_id, base_unit_qty, outstanding_qty) VALUES ($1, $2, $3, $4, $5, $6)`;
+      const queryDetail = `INSERT INTO sales_order_detail(so_id, product_id, order_qty, unit_id, base_unit_qty, outstanding_qty, created_by, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`;
       for (const item of details) {
         const base_unit_qty = await this._calculateBaseUnitQty(
           client,
@@ -78,6 +85,7 @@ class SalesOrderService {
           item.unit_id,
           base_unit_qty,
           base_unit_qty, // outstanding_qty = base_unit_qty
+          created_by || null,
         ]);
       }
       await client.query("COMMIT");
@@ -162,7 +170,10 @@ class SalesOrderService {
     return result.rows[0];
   }
 
-  async editSalesOrderById(so_id, { cust_id, so_date, description, details }) {
+  async editSalesOrderById(
+    so_id,
+    { cust_id, so_date, description, details, changed_by },
+  ) {
     // cek duplikat produk
     const productIds = details.map((item) => item.product_id);
     if (productIds.length !== new Set(productIds).size) {
@@ -188,8 +199,14 @@ class SalesOrderService {
       }
 
       const queryHeader = {
-        text: "UPDATE sales_order_header SET cust_id = $1, so_date = $2, description = $3 WHERE so_id = $4",
-        values: [cust_id, so_date, description || null, so_id],
+        text: "UPDATE sales_order_header SET cust_id = $1, so_date = $2, description = $3, updated_at = NOW(), changed_by = $4 WHERE so_id = $5",
+        values: [
+          cust_id,
+          so_date,
+          description || null,
+          changed_by || null,
+          so_id,
+        ],
       };
       await client.query(queryHeader);
 
@@ -207,7 +224,7 @@ class SalesOrderService {
       };
       await client.query(queryDelete);
 
-      const queryDetail = `INSERT INTO sales_order_detail(so_id, product_id, order_qty, unit_id, base_unit_qty, outstanding_qty) VALUES ($1, $2, $3, $4, $5, $6)`;
+      const queryDetail = `INSERT INTO sales_order_detail(so_id, product_id, order_qty, unit_id, base_unit_qty, outstanding_qty, created_by, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`;
       for (const item of details) {
         if (lockedIds.includes(item.product_id)) {
           continue; // skip product yang sudah terkunci
@@ -225,6 +242,7 @@ class SalesOrderService {
           item.unit_id,
           base_unit_qty,
           base_unit_qty,
+          changed_by || null,
         ]);
       }
       await client.query("COMMIT");
@@ -237,7 +255,7 @@ class SalesOrderService {
     }
   }
   // tidak bisa hapus SO yang sudah ada dikirim (outstanding_qty < base_unit_qty)
-  async deleteSalesOrderById(so_id) {
+  async deleteSalesOrderById(so_id, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -261,6 +279,12 @@ class SalesOrderService {
       if (result.rowCount === 0) {
         throw new NotFoundError("Data tidak ditemukan");
       }
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Sales Order", so_id, deleted_by || "unknown"],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

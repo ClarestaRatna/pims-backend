@@ -22,7 +22,7 @@ const PutAdjustmentPayloadSchema = Joi.object({
   adj_date: Joi.date().required(),
   location_id: Joi.string().required(),
   reason: Joi.string().max(200).trim().required(),
-  created_by: Joi.string().required(),
+  changed_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({

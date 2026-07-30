@@ -16,12 +16,14 @@ class DeliveryOrderHandler {
   }
   async postDeliveryOrderHandler(request, h) {
     await this._validator.validatePostDeliveryOrdersPayload(request.payload);
-    const { do_date, location_id, description, details } = request.payload;
+    const { do_date, location_id, description, details, created_by } =
+      request.payload;
     const do_id = await this._deliveryOrdersService.addDeliveryOrder({
       do_date,
       location_id,
       description,
       details,
+      created_by,
     });
     const response = h.response({
       status: "success",
@@ -61,12 +63,14 @@ class DeliveryOrderHandler {
   async putDeliveryOrderByIdHandler(request) {
     await this._validator.validatePutDeliveryOrdersPayload(request.payload);
     const { do_id } = request.params;
-    const { do_date, location_id, description, details } = request.payload;
+    const { do_date, location_id, description, details, changed_by } =
+      request.payload;
     await this._deliveryOrdersService.editDeliveryOrderById(do_id, {
       do_date,
       location_id,
       description,
       details,
+      changed_by,
     });
     return {
       status: "success",
@@ -75,7 +79,11 @@ class DeliveryOrderHandler {
   }
   async deleteDeliveryOrderByIdHandler(request) {
     const { do_id } = request.params;
-    await this._deliveryOrdersService.deleteDeliveryOrderById(do_id);
+    const { deleted_by } = request.query;
+    await this._deliveryOrdersService.deleteDeliveryOrderById(
+      do_id,
+      deleted_by,
+    );
     return {
       status: "success",
       message: "Data berhasil dihapus",

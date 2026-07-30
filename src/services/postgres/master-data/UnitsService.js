@@ -34,7 +34,7 @@ class UnitsService {
     }
   }
 
-  async addUnit({ unit_name }) {
+  async addUnit({ unit_name, created_by }) {
     await this.verifyNewName(unit_name);
     const queryGetLastId = {
       text: `SELECT unit_id FROM unit ORDER BY unit_id DESC LIMIT 1`,
@@ -44,8 +44,8 @@ class UnitsService {
     const unit_id = generateID(lastID, "UNT");
 
     const query = {
-      text: "INSERT INTO unit (unit_id, unit_name) VALUES($1, $2) RETURNING unit_id",
-      values: [unit_id, unit_name],
+      text: "INSERT INTO unit (unit_id, unit_name,created_by) VALUES($1, $2,$3) RETURNING unit_id",
+      values: [unit_id, unit_name, created_by || null],
     };
     const result = await this._pool.query(query);
     if (!result.rows[0].unit_id) {
@@ -80,11 +80,11 @@ class UnitsService {
     return result.rows[0];
   }
 
-  async editUnitById(unit_id, { unit_name }) {
+  async editUnitById(unit_id, { unit_name, changed_by }) {
     await this.verifyUpdatedNewName(unit_id, unit_name);
     const query = {
-      text: "UPDATE unit SET unit_name = $1 WHERE unit_id = $2 RETURNING *",
-      values: [unit_name, unit_id],
+      text: "UPDATE unit SET unit_name = $1, updated_at = NOW(), changed_by = $2 WHERE unit_id = $3 RETURNING *",
+      values: [unit_name, changed_by || null, unit_id],
     };
     const result = await this._pool.query(query);
     if (!result.rowCount) {

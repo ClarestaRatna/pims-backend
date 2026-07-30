@@ -11,8 +11,8 @@ class BrandsHandler {
   }
   async postBrandHandler(request, h) {
     await this._validator.validatePostBrandPayload(request.payload);
-    const { brand_name } = request.payload;
-    const brand_id = await this._service.addBrand({ brand_name });
+    const { brand_name, created_by } = request.payload;
+    const brand_id = await this._service.addBrand({ brand_name, created_by });
     const response = h.response({
       status: "success",
       message: "Merek berhasil ditambahkan",
@@ -47,8 +47,11 @@ class BrandsHandler {
   async putBrandByIdHandler(request) {
     await this._validator.validatePutBrandPayload(request.payload);
     const { brand_id } = request.params;
-    const { brand_name } = request.payload;
-    const brand = await this._service.editBrandById(brand_id, { brand_name });
+    const { brand_name, changed_by } = request.payload;
+    const brand = await this._service.editBrandById(brand_id, {
+      brand_name,
+      changed_by,
+    });
     return {
       status: "success",
       message: "Merek berhasil diperbarui",

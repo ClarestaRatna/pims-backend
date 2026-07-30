@@ -11,6 +11,7 @@ const PostPurchaseOrdersPayloadSchema = Joi.object({
   total: Joi.number().precision(2).required(),
   discount: Joi.number().precision(2).default(0).required(),
   grand_total: Joi.number().precision(2).required(),
+  created_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({
@@ -39,6 +40,7 @@ const PutPurchaseOrdersPayloadSchema = Joi.object({
   total: Joi.number().precision(2).required(),
   discount: Joi.number().precision(2).default(0).required(),
   grand_total: Joi.number().precision(2).required(),
+  changed_by: Joi.string().trim().allow(null, ""),
   details: Joi.array()
     .items(
       Joi.object({

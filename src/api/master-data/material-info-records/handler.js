@@ -49,10 +49,12 @@ class InfoRecordsHandler {
   async putInfoRecordByIdHandler(request) {
     await this._validator.validatePutInfoRecordPayload(request.payload);
     const { info_record_id } = request.params;
-    const { supplier_product_code, supplier_product_name } = request.payload;
+    const { supplier_product_code, supplier_product_name, changed_by } =
+      request.payload;
     const info_record = await this._service.editInfoRecordById(info_record_id, {
       supplier_product_code,
       supplier_product_name,
+      changed_by,
     });
     return {
       status: "success",

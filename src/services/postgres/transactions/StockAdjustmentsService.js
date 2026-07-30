@@ -85,6 +85,7 @@ class StockAdjustmentsService {
     reason,
     created_by,
     details,
+    changed_by,
   }) {
     const date = new Date(adj_date);
     const month = convertedMonth(date.getMonth() + 1);
@@ -103,7 +104,7 @@ class StockAdjustmentsService {
       await client.query(
         `INSERT INTO adjustment_header(adj_id, adj_date, location_id, reason, created_by)
          VALUES($1, $2, $3, $4, $5)`,
-        [adj_id, adj_date, location_id, reason, created_by],
+        [adj_id, adj_date, location_id, reason, created_by || null],
       );
       for (const item of details) {
         await this._validateNegativeStock(
@@ -113,8 +114,8 @@ class StockAdjustmentsService {
           item.qty_change,
         );
         await client.query(
-          `INSERT INTO adjustment_detail(adj_id, product_id, current_stock, qty_change, unit_id, description)
-           VALUES($1, $2, $3, $4, $5, $6)`,
+          `INSERT INTO adjustment_detail(adj_id, product_id, current_stock, qty_change, unit_id, description, created_by, created_at)
+           VALUES($1, $2, $3, $4, $5, $6, $7, NOW())`,
           [
             adj_id,
             item.product_id,
@@ -122,6 +123,7 @@ class StockAdjustmentsService {
             item.qty_change,
             item.unit_id,
             item.description || null,
+            created_by || null,
           ],
         );
         await this._updateStockSummary(
@@ -218,7 +220,7 @@ class StockAdjustmentsService {
   3. baru insert detail baru */
   async editStockAdjustmentById(
     adj_id,
-    { adj_date, location_id, reason, created_by, details },
+    { adj_date, location_id, reason, created_by, details, changed_by },
   ) {
     const client = await this._pool.connect();
     try {
@@ -247,8 +249,8 @@ class StockAdjustmentsService {
       }
 
       await client.query(
-        `UPDATE adjustment_header SET adj_date=$1, location_id=$2, reason=$3, created_by=$4 WHERE adj_id=$5`,
-        [adj_date, location_id, reason || null, created_by, adj_id],
+        `UPDATE adjustment_header SET adj_date = $1, location_id = $2, reason = $3, updated_at = NOW(), changed_by = $4 WHERE adj_id = $5`,
+        [adj_date, location_id, reason || null, changed_by || null, adj_id],
       );
       await client.query("DELETE FROM adjustment_detail WHERE adj_id = $1", [
         adj_id,
@@ -262,8 +264,8 @@ class StockAdjustmentsService {
           item.qty_change,
         );
         await client.query(
-          `INSERT INTO adjustment_detail(adj_id, product_id, current_stock, qty_change, unit_id, description)
-           VALUES($1, $2, $3, $4, $5, $6)`,
+          `INSERT INTO adjustment_detail(adj_id, product_id, current_stock, qty_change, unit_id, description, created_by, created_at)
+           VALUES($1, $2, $3, $4, $5, $6, $7, NOW())`,
           [
             adj_id,
             item.product_id,
@@ -271,6 +273,7 @@ class StockAdjustmentsService {
             item.qty_change,
             item.unit_id,
             item.description || null,
+            changed_by || null,
           ],
         );
         await this._updateStockSummary(
@@ -289,7 +292,7 @@ class StockAdjustmentsService {
     }
   }
   // rollback stock_summary dari detail yang dihapus
-  async deleteStockAdjustmentById(adj_id) {
+  async deleteStockAdjustmentById(adj_id, deleted_by) {
     const client = await this._pool.connect();
     try {
       await client.query("BEGIN");
@@ -321,6 +324,12 @@ class StockAdjustmentsService {
       await client.query("DELETE FROM adjustment_header WHERE adj_id = $1", [
         adj_id,
       ]);
+      // catat ke deletion_log untuk laporan Audit Trail
+      await client.query(
+        "INSERT INTO deletion_log(entity_type, entity_id, deleted_by) VALUES($1, $2, $3)",
+        ["Stock Adjustment", adj_id, deleted_by || "unknown"],
+      );
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");

@@ -34,7 +34,7 @@ class BrandsService {
     }
   }
 
-  async addBrand({ brand_name }) {
+  async addBrand({ brand_name, created_by }) {
     await this.verifyNewName(brand_name);
     const queryGetLastId = {
       text: `SELECT brand_id FROM brand ORDER BY brand_id DESC LIMIT 1`,
@@ -44,8 +44,8 @@ class BrandsService {
     const brand_id = generateID(lastID, "BR");
 
     const query = {
-      text: "INSERT INTO brand (brand_id, brand_name) VALUES($1, $2) RETURNING brand_id",
-      values: [brand_id, brand_name],
+      text: "INSERT INTO brand (brand_id, brand_name,created_by) VALUES($1, $2,$3) RETURNING brand_id",
+      values: [brand_id, brand_name, created_by || null],
     };
     const result = await this._pool.query(query);
     if (!result.rows[0].brand_id) {
@@ -80,11 +80,11 @@ class BrandsService {
     return result.rows[0];
   }
 
-  async editBrandById(brand_id, { brand_name }) {
+  async editBrandById(brand_id, { brand_name, changed_by }) {
     await this.verifyUpdatedNewName(brand_id, brand_name);
     const query = {
-      text: "UPDATE brand SET brand_name = $1 WHERE brand_id = $2 RETURNING *",
-      values: [brand_name, brand_id],
+      text: "UPDATE brand SET brand_name = $1, updated_at = NOW(), changed_by = $2 WHERE brand_id = $3 RETURNING *",
+      values: [brand_name, changed_by || null, brand_id],
     };
     const result = await this._pool.query(query);
     if (!result.rowCount) {

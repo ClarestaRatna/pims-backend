@@ -71,7 +71,8 @@ class PurchaseOrdersHandler {
   }
   async deletePurchaseOrderByIdHandler(request) {
     const { po_id } = request.params;
-    await this._purchaseOrdersService.deletePurchaseOrder(po_id);
+    const { deleted_by } = request.query;
+    await this._purchaseOrdersService.deletePurchaseOrder(po_id, deleted_by);
     return {
       status: "success",
       message: "Data berhasil dihapus",

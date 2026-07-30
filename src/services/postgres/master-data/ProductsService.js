@@ -21,6 +21,7 @@ class ProductsService {
     weight_per_base_unit,
     full_description,
     min_stock,
+    created_by,
   }) {
     const queryGetLastId = {
       text: `SELECT product_id FROM product ORDER BY product_id DESC LIMIT 1`,
@@ -32,7 +33,7 @@ class ProductsService {
     const id = generateID(lastID, "PRD");
 
     const query = {
-      text: "INSERT INTO product (product_id,first_description, height, width, weight, brand_id, category_id, unit_id, weight_per_base_unit, full_description, min_stock, status) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING product_id",
+      text: "INSERT INTO product (product_id,first_description, height, width, weight, brand_id, category_id, unit_id, weight_per_base_unit, full_description, min_stock, status,created_by) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,$13) RETURNING product_id",
       values: [
         id,
         first_description,
@@ -46,6 +47,7 @@ class ProductsService {
         full_description,
         min_stock,
         true,
+        created_by || null,
       ],
     };
     const result = await this._pool.query(query);
@@ -240,10 +242,11 @@ class ProductsService {
       weight_per_base_unit,
       full_description,
       min_stock,
+      changed_by,
     },
   ) {
     const query = {
-      text: "UPDATE product SET first_description = $1, height = $2, width = $3, weight = $4, brand_id = $5, category_id = $6, unit_id = $7, weight_per_base_unit = $8, full_description = $9, min_stock = $10 WHERE product_id = $11 RETURNING product_id",
+      text: "UPDATE product SET first_description = $1, height = $2, width = $3, weight = $4, brand_id = $5, category_id = $6, unit_id = $7, weight_per_base_unit = $8, full_description = $9, min_stock = $10, updated_at = NOW(), changed_by = $11 WHERE product_id = $12 RETURNING product_id",
       values: [
         first_description,
         height,
@@ -255,6 +258,7 @@ class ProductsService {
         weight_per_base_unit,
         full_description,
         min_stock,
+        changed_by || null,
         product_id,
       ],
     };

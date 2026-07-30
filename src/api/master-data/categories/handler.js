@@ -9,8 +9,11 @@ class CategoriesHandler {
   }
   async postCategoryHandler(request, h) {
     await this._validator.validatePostCategoryPayload(request.payload);
-    const { category_name } = request.payload;
-    const category_id = await this._service.addCategory({ category_name });
+    const { category_name, created_by } = request.payload;
+    const category_id = await this._service.addCategory({
+      category_name,
+      created_by,
+    });
     const response = h.response({
       status: "success",
       message: "Kategori berhasil ditambahkan",
@@ -45,9 +48,10 @@ class CategoriesHandler {
   async putCategoryByIdHandler(request) {
     await this._validator.validatePutCategoryPayload(request.payload);
     const { category_id } = request.params;
-    const { category_name } = request.payload;
+    const { category_name, changed_by } = request.payload;
     const category = await this._service.editCategoryById(category_id, {
       category_name,
+      changed_by,
     });
     return {
       status: "success",
