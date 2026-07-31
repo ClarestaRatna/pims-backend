@@ -98,6 +98,9 @@ const StockBalanceService = require("./services/postgres/reports/StockBalanceSer
 const stock_adjustment_report = require("./api/reports/stock-adjustment");
 const StockAdjustmentReportService = require("./services/postgres/reports/StockAdjustmentReportService");
 
+const inventory_report = require("./api/reports/inventory-report");
+const InventoryReportService = require("./services/postgres/reports/InventoryReportService");
+
 const notifications = require("./api/notifications");
 const NotificationsService = require("./services/postgres/NotificationsService");
 
@@ -131,6 +134,7 @@ const init = async () => {
   const auditTrailService = new AuditTrailService();
   const stockAdjustmentsService = new StockAdjustmentsService();
   const stockAdjustmentReportService = new StockAdjustmentReportService();
+  const inventoryReportService = new InventoryReportService();
 
   const notificationsService = new NotificationsService();
 
@@ -347,6 +351,12 @@ const init = async () => {
       plugin: stock_adjustment_report,
       options: {
         service: stockAdjustmentReportService,
+      },
+    },
+    {
+      plugin: inventory_report,
+      options: {
+        service: inventoryReportService,
       },
     },
     {
