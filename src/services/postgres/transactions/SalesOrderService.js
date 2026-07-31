@@ -36,7 +36,7 @@ class SalesOrderService {
     return parseFloat(order_qty) * parseFloat(volume);
   }
 
-  async addSalesOrder({ cust_id, so_date, description, detail, created_by }) {
+  async addSalesOrder({ cust_id, so_date, description, details, created_by }) {
     // cek duplikat produk dalam satu SO
     const productIds = details.map((item) => item.product_id);
     if (productIds.length !== new Set(productIds).size) {
