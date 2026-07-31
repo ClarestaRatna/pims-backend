@@ -89,6 +89,9 @@ const PurchasingReportService = require("./services/postgres/reports/purchasingR
 const inventory_ledger = require("./api/reports/inventory-ledger");
 const InventoryLedgerService = require("./services/postgres/reports/inventoryLedgerService");
 
+const audit_trail = require("./api/reports/audit-trail");
+const AuditTrailService = require("./services/postgres/reports/AuditTrailService");
+
 const stock_balance = require("./api/reports/stock-balance");
 const StockBalanceService = require("./services/postgres/reports/StockBalanceService");
 
@@ -125,6 +128,7 @@ const init = async () => {
   const freightsService = new FreightsService();
   const purchasingReportService = new PurchasingReportService();
   const inventoryLedgerService = new InventoryLedgerService();
+  const auditTrailService = new AuditTrailService();
   const stockAdjustmentsService = new StockAdjustmentsService();
   const stockAdjustmentReportService = new StockAdjustmentReportService();
 
@@ -318,6 +322,12 @@ const init = async () => {
       plugin: inventory_ledger,
       options: {
         service: inventoryLedgerService,
+      },
+    },
+    {
+      plugin: audit_trail,
+      options: {
+        service: auditTrailService,
       },
     },
     {
