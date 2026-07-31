@@ -57,9 +57,11 @@ class StockBalanceService {
           COALESCE(spl_int.on_hand_stock, 0) AS int,
           COALESCE(po.on_po, 0) AS on_po,
           COALESCE(so.on_so, 0) AS on_so,
-          COALESCE(spl_jnj.on_hand_stock, 0) + COALESCE(spl_int.on_hand_stock, 0) AS total
+          COALESCE(spl_jnj.on_hand_stock, 0) + COALESCE(spl_int.on_hand_stock, 0) AS total,
+          u.unit_name AS base_unit
         FROM product p
         JOIN category c ON p.category_id = c.category_id
+        JOIN unit u ON p.unit_id = u.unit_id
         LEFT JOIN stock_per_location spl_jnj ON p.product_id = spl_jnj.product_id AND spl_jnj.location_id = 'LOC-001'
         LEFT JOIN stock_per_location spl_int ON p.product_id = spl_int.product_id AND spl_int.location_id = 'LOC-002'
         LEFT JOIN (
