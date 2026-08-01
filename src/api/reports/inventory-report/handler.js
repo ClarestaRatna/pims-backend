@@ -4,7 +4,7 @@ class InventoryReportHandler {
     this.getInventoryReport = this.getInventoryReport.bind(this);
   }
   async getInventoryReport(request, h) {
-    const { location_id, category_id, product_id, based_on } = request.query;
+    const { location_id, category_id, product_id } = request.query;
     if (!location_id) {
       const response = h.response({
         status: "fail",
@@ -17,7 +17,6 @@ class InventoryReportHandler {
       location_id,
       category_id,
       product_id,
-      based_on,
     });
     const response = h.response({
       status: "success",
